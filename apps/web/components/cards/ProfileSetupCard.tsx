@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { CircleCheckIcon, CircleIcon } from "lucide-react";
 import { Button } from "@repo/ui/button";
+import { Card } from "@repo/ui/card";
 import { safeSocialLinks } from "@/lib/validation/socialLinks";
 import {
   TypographyH4,
@@ -69,9 +70,10 @@ export default function ProfileSetupCard({
   };
 
   return (
-    <section
+    <Card
+      variant="rounded"
       aria-labelledby={titleId}
-      className="space-y-4 rounded-xl border border-primary/25 bg-primary/5 p-4 text-text md:block"
+      className="space-y-4 border-primary/25 bg-primary/5 p-4 text-text md:block"
     >
       <div>
         <span className="flex justify-between items-center">
@@ -112,6 +114,6 @@ export default function ProfileSetupCard({
       <Button variant="ghost" onClick={skipForNow}>
         Skip for now
       </Button>
-    </section>
+    </Card>
   );
 }

@@ -15,7 +15,11 @@ export const GET = withUser(
       .schema("social")
       .rpc("list_conversations", { p_actor: actor });
     if (error) return serverError(error.message);
-    return okNoStore({ conversations: data ?? [] });
+    const { data: groups, error: groupError } = await supabase
+      .schema("social")
+      .rpc("list_message_groups", { p_actor: actor });
+    if (groupError) return serverError(groupError.message);
+    return okNoStore({ conversations: [...(data ?? []), ...(groups ?? [])] });
   },
 );
 
@@ -32,8 +36,7 @@ export const POST = withUser(
         p_actor: actor,
         p_peer: body.peerId,
       });
-    if (error?.code === "42501")
-      return badRequest("Messaging requires a mutual follow.");
+    if (error?.code === "42501") return badRequest("Recipient unavailable.");
     if (error) return serverError(error.message);
     return okNoStore({ id: data });
   },

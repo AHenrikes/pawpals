@@ -26,8 +26,9 @@ import { useProfile } from "@/hooks/core/fursonas/useProfile";
 import { useProfileFollow } from "@/hooks/social/followers/useProfileFollow";
 import { useUser } from "@/providers/UserProvider";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api/api-client";
+import { useMessagePresence } from "@/providers/MessagePresenceProvider";
 import { useTheme } from "next-themes";
+import { api } from "@/lib/api/api-client";
 import Link from "next/link";
 import Image from "next/image";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
@@ -64,6 +65,7 @@ export default function MessageHeader({
   const { currentFursona } = useUser();
   const { resolvedTheme } = useTheme();
   const peerId = peer?.id ?? "";
+  const presence = useMessagePresence(peerId);
   const { profile } = useProfile(peerId);
   const { mutualSince } = useProfileFollow(peerId);
   const achievements = useAchievement();
@@ -164,14 +166,14 @@ export default function MessageHeader({
               backHref ? () => navigate(backHref) : (override?.onBack ?? back)
             }
             aria-label={backLabel}
-            className="rounded-full text-text-muted hover:text-text"
+            className="size-9.5 rounded-full text-text-muted hover:text-text"
           >
-            <ArrowLeftIcon aria-hidden="true" className="size-5" />
+            <ArrowLeftIcon aria-hidden="true" />
           </Button>
 
           <DrawerTrigger
-            aria-label={`Open chat information for ${peer.displayName}`}
-            className="flex items-center w-full h-10 min-w-0 gap-2 p-1 text-left bg-background border border-border/60 rounded-full hover:bg-secondary hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+            aria-label={`Open chat information for ${peer.displayName}, ${presence === "unknown" ? "status unavailable" : presence}`}
+            className="flex items-center w-full min-w-0 gap-2 p-1 text-left bg-background border border-border/60 rounded-full hover:bg-secondary hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
           >
             <FursonaAvatar
               name={peer.displayName}
@@ -184,21 +186,21 @@ export default function MessageHeader({
                 {peer.displayName}
               </TypographyXSmall>
 
-              <TypographyXSmall className="text-text-muted leading-3">
-                Last seen recently
+              <TypographyXSmall className="text-text-muted">
+                {presence === "unknown" ? "Status unavailable" : presence === "online" ? "Online" : "Offline"}
               </TypographyXSmall>
             </span>
           </DrawerTrigger>
 
-          <div className="flex items-center h-10 shrink-0 gap-1 rounded-full border border-border/60 bg-background">
+          <div className="flex items-center h-11 shrink-0 gap-6 p-2 rounded-full border border-border/60 bg-background">
             <motion.button
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", duration: 0.35, ease: "easeOut" }}
               aria-label="Call user"
-              className="flex size-9 items-center justify-center rounded-full text-text-muted hover:cursor-pointer hover:text-text"
+              className="flex size-5 items-center justify-center text-text-muted hover:cursor-pointer hover:text-text"
             >
-              <PhoneIcon aria-hidden="true" size={18} />
+              <PhoneIcon aria-hidden="true" />
             </motion.button>
 
             <motion.button
@@ -206,9 +208,9 @@ export default function MessageHeader({
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", duration: 0.35, ease: "easeOut" }}
               aria-label="Open chat information"
-              className="flex size-9 items-center justify-center rounded-full text-text-muted hover:cursor-pointer hover:text-text"
+              className="flex size-5 items-center justify-center text-text-muted hover:cursor-pointer hover:text-text"
             >
-              <EllipsisVerticalIcon aria-hidden="true" size={20} />
+              <EllipsisVerticalIcon aria-hidden="true" />
             </motion.button>
           </div>
         </div>

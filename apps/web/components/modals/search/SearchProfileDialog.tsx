@@ -10,7 +10,9 @@ import {
 } from "@/lib/search/profileSearchLimits";
 import { LockScreen } from "@/lib/helpers/lockBody";
 import { Button } from "@repo/ui/button";
+import { Card } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
+import { TypographyP } from "@repo/ui/typography";
 import SearchResults from "./SearchResults";
 
 export interface ProfileSearchResult {
@@ -44,7 +46,8 @@ export default function SearchProfileDialog({
       className="fixed inset-0 z-50 flex justify-center bg-black/50 p-4 pt-20"
       onClick={close}
     >
-      <section
+      <Card
+        variant="rounded"
         role="dialog"
         aria-modal="true"
         aria-label="Search profiles"
@@ -77,14 +80,14 @@ export default function SearchProfileDialog({
           </div>
         )}
         {error && (
-          <p className="text-sm text-destructive">
+          <TypographyP className="text-sm text-destructive">
             {error.message || "Unable to search profiles."}
-          </p>
+          </TypographyP>
         )}
         {term.length > 0 && !isValidProfileSearchTerm(term) && (
-          <p className="text-sm text-text-muted">
+          <TypographyP className="text-sm text-text-muted">
             Enter 3 to 50 characters to search.
-          </p>
+          </TypographyP>
         )}
         {!loading && !error && isValidProfileSearchTerm(term) && (
           <SearchResults
@@ -98,11 +101,11 @@ export default function SearchProfileDialog({
           !error &&
           isValidProfileSearchTerm(term) &&
           results.length === 0 && (
-            <p className="p-6 text-center text-sm text-text-muted">
+            <TypographyP className="p-6 text-center text-sm text-text-muted">
               No profiles found.
-            </p>
+            </TypographyP>
           )}
-      </section>
+      </Card>
     </div>,
     document.body,
   );

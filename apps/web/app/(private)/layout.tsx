@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { AppPreferencesProvider } from "@/providers/AppPreferencesProvider";
 import { PageTransitionProvider } from "@/components/transitions/PageTransitionProvider";
+import { MessagePresenceProvider } from "@/providers/MessagePresenceProvider";
 import { type Metadata } from "next";
 import MobileBottomNav from "@/components/navigations/MobileBottomNav";
 import ThemeSyncController from "@/providers/ThemeSyncController";
@@ -24,9 +25,11 @@ export default async function PrivateLayout({
           <UserProvider>
             <ThemeSyncController />
 
-            {children}
+            <MessagePresenceProvider>
+              {children}
 
-            <MobileBottomNav />
+              <MobileBottomNav />
+            </MessagePresenceProvider>
           </UserProvider>
         </QueryProvider>
       </PageTransitionProvider>

@@ -40,6 +40,7 @@ export type FursonaInput = {
 };
 
 export type FursonaSearch = {
+  id?: string;
   username: string;
   display_name: string;
   avatar_url?: string;

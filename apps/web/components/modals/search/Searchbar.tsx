@@ -120,7 +120,7 @@ export function Searchbar({ onOpenChange, theme }: SearchbarProps) {
             Search Pawpals
           </FieldLabel>
 
-          <InputGroup className="glass-control h-9 w-10 overflow-hidden border-border rounded-full transition-[background-color,border-color] duration-300 hover:border-primary focus-within:border-primary/50">
+          <InputGroup className="glass-control h-9 w-10 overflow-hidden border-border rounded-full">
             <InputGroupAddon className="p-2 bg-background text-text-muted">
               <SearchIcon aria-hidden="true" className="size-5" />
             </InputGroupAddon>

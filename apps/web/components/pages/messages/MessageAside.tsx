@@ -1,68 +1,37 @@
-import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
+import { MessageCircle, Search, SquarePen, UsersRound, X } from "lucide-react";
+import { useMessagePresence } from "@/providers/MessagePresenceProvider";
 import { cn } from "@repo/ui/lib/utils";
-import { MessageCircle, Search, X } from "lucide-react";
-import { useState } from "react";
-
-type Conversation = {
-  id: string;
-  peer_id: string;
-  username: string;
-  display_name: string;
-  avatar_url: string | null;
-  banner_url: string | null;
-  last_message: string | null;
-  last_message_at: string;
-  unread_count: number;
-};
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@repo/ui/input-group";
+import { Button } from "@repo/ui/button";
+import {
+  TypographyLead,
+  TypographyP,
+  TypographySmall,
+  TypographyXSmall,
+} from "@repo/ui/typography";
+import { type Conversation } from "./MessagesPage";
+import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 
 type MessageAsideProps = {
   standalone: boolean;
   allConversations: Conversation[];
   query: string;
-  setQuery: (query: string) => void
+  setQuery: (query: string) => void;
   userLoading: boolean;
   error: string;
   visible: Conversation[];
   loading: boolean;
-  loadConversations: (quiet?: boolean) => Promise<void>;
+  loadConversations: (quiet?: boolean) => Promise<unknown>;
   selectConversation: (id: string) => void;
   selectedId: string | null;
   listTime: (date: string) => string;
-}
-
-type FilterValue = "all" | "unread";
-
-function ChatFilterTabs({
-  filter,
-  setFilter,
-}: Readonly<{
-  filter: FilterValue;
-  setFilter: (filter: FilterValue) => void;
-}>) {
-  return (
-    <div
-      className="flex h-11 shrink-0 gap-6 border-b border-foreground/10 px-5 text-sm font-medium"
-      aria-label="Chat filter"
-    >
-      {(["all", "unread"] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={filter === value}
-          onClick={() => setFilter(value)}
-          className={cn(
-            "border-b-2 px-1 capitalize transition-colors",
-            filter === value
-              ? "border-primary text-primary"
-              : "border-transparent text-text-muted hover:text-text",
-          )}
-        >
-          {value}
-        </button>
-      ))}
-    </div>
-  );
-}
+  onNewMessage: () => void;
+};
 
 function SearchField({
   query,
@@ -72,43 +41,42 @@ function SearchField({
   setQuery: (query: string) => void;
 }>) {
   return (
-    <label className="hidden h-10 items-center gap-2 rounded-full bg-secondary/70 px-3 text-text-muted focus-within:ring-2 focus-within:ring-primary/40 md:flex">
-      <Search className="size-4 shrink-0" aria-hidden="true" />
+    <InputGroup className="hidden border-border rounded-full md:flex">
+      <InputGroupAddon>
+        <Search />
+      </InputGroupAddon>
 
-      <span className="sr-only">Search chats and recent messages</span>
-
-      <input
+      <InputGroupInput
+        aria-label="Search chats and messages"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search chats and messages"
-        className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-muted"
+        className="backdrop-blur-none"
       />
 
-      {query && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => setQuery("")}
-        >
-          <X className="size-4" />
-        </button>
-      )}
-    </label>
+      <InputGroupAddon align={"inline-end"}>
+        {query && (
+          <InputGroupButton
+            aria-label="Clear search"
+            onClick={() => setQuery("")}
+            className="bg-transparent text-text-muted hover:bg-transparent hover:text-text"
+          >
+            <X />
+          </InputGroupButton>
+        )}
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 
 function EmptyState({
   query,
-  filter,
 }: Readonly<{
   query: string;
-  filter: FilterValue;
 }>) {
   let title: string;
   if (query) {
     title = "No matching chats";
-  } else if (filter === "unread") {
-    title = "You’re all caught up";
   } else {
     title = "No conversations yet";
   }
@@ -116,19 +84,17 @@ function EmptyState({
   let description: string;
   if (query) {
     description = "Try a different name or recent message.";
-  } else if (filter === "unread") {
-    description = "New messages will appear here.";
   } else {
-    description = "Visit a mutual’s profile to start a conversation.";
+    description = "Start a message to someone or create a group.";
   }
 
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-text-muted">
       <MessageCircle className="size-12 text-primary/40" strokeWidth={1.5} />
 
-      <p className="font-medium text-text">{title}</p>
+      <TypographyLead className="text-text">{title}</TypographyLead>
 
-      <p className="max-w-55 text-sm">{description}</p>
+      <TypographySmall className="max-w-55">{description}</TypographySmall>
     </div>
   );
 }
@@ -144,49 +110,83 @@ function ConversationItem({
   selectConversation: (id: string) => void;
   listTime: (date: string) => string;
 }>) {
+  const group = item.id.startsWith("g_");
+  const presence = useMessagePresence(item.peer_id);
+
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      aria-current={selectedId === item.id ? "true" : undefined}
       onClick={() => selectConversation(item.id)}
       className={cn(
-        "flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-primary",
+        "min-h-17 w-full gap-3 rounded-none px-4 py-3 text-left active:not-aria-[haspopup]:translate-y-0",
         selectedId === item.id && "bg-primary/10",
       )}
     >
-      <FursonaAvatar
-        name={item.display_name}
-        src={item.avatar_url}
-        className="size-13 shrink-0"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className="truncate font-semibold text-text">
-            {item.display_name}
+      <div className="relative shrink-0">
+        {group ? (
+          <span className="flex size-12 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <UsersRound aria-hidden="true" />
           </span>
+        ) : (
+          <FursonaAvatar
+            size={"lg"}
+            name={item.display_name}
+            src={item.avatar_url}
+          />
+        )}
 
+        {!group && presence === "online" && (
           <span
-            className={cn(
-              "shrink-0 text-xs",
-              item.unread_count ? "text-primary" : "text-text-muted",
-            )}
+            className="absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-background bg-green-500"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <TypographyP>{item.display_name}</TypographyP>
+
+          {!group && (
+            <span className="sr-only">
+              {presence === "unknown"
+                ? "Status unavailable"
+                : presence === "online"
+                  ? "Online"
+                  : "Offline"}
+            </span>
+          )}
+
+          <TypographyXSmall
+            className={item.unread_count ? "text-primary" : "text-text-muted"}
           >
             {item.last_message ? listTime(item.last_message_at) : ""}
-          </span>
-        </span>
+          </TypographyXSmall>
+        </div>
 
-        <span className="mt-1 flex items-center justify-between gap-2">
-          <span className="truncate text-sm text-text-muted">
-            {item.last_message ?? `@${item.username}`}
-          </span>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <TypographySmall>
+            {item.request_state === "received"
+              ? "Message request · "
+              : item.request_state === "sent"
+                ? "Request sent · "
+                : ""}
+
+            {item.last_message ??
+              (group
+                ? `${item.member_count ?? 0} members`
+                : `@${item.username}`)}
+          </TypographySmall>
 
           {item.unread_count > 0 && (
             <span className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
               {item.unread_count}
             </span>
           )}
-        </span>
-      </span>
-    </button>
+        </div>
+      </div>
+    </Button>
   );
 }
 
@@ -223,7 +223,6 @@ function ChatListState({
   error,
   visible,
   query,
-  filter,
   loadConversations,
   selectConversation,
   selectedId,
@@ -234,28 +233,33 @@ function ChatListState({
   error: string;
   visible: Conversation[];
   query: string;
-  filter: FilterValue;
-  loadConversations: (quiet?: boolean) => Promise<void>;
+  loadConversations: (quiet?: boolean) => Promise<unknown>;
   selectConversation: (id: string) => void;
   selectedId: string | null;
   listTime: (date: string) => string;
 }>) {
   if (loading || userLoading) {
-    return <p className="p-6 text-center text-sm text-text-muted">Loading chats…</p>;
+    return (
+      <div className="grid place-content-center py-4">
+        <TypographySmall className="text-text-muted">
+          Loading chats…
+        </TypographySmall>
+      </div>
+    );
   }
 
   if (error) {
     return (
       <div className="p-6 text-center text-sm text-destructive">
-        <p>{error}</p>
+        <TypographyP>{error}</TypographyP>
 
-        <button
-          type="button"
+        <Button
+          variant="none"
           onClick={() => void loadConversations()}
-          className="mt-2 font-medium underline"
+          className="h-fit p-0 mt-2 font-medium underline"
         >
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -271,12 +275,11 @@ function ChatListState({
     );
   }
 
-  return <EmptyState query={query} filter={filter} />;
+  return <EmptyState query={query} />;
 }
 
 export default function MessageAside({
   standalone,
-  allConversations,
   query,
   setQuery,
   userLoading,
@@ -287,9 +290,8 @@ export default function MessageAside({
   selectConversation,
   selectedId,
   listTime,
+  onNewMessage,
 }: Readonly<MessageAsideProps>) {
-  const [filter, setFilter] = useState<FilterValue>("all");
-
   return (
     <section
       aria-label="Chats"
@@ -298,36 +300,31 @@ export default function MessageAside({
         standalone ? "hidden" : "flex w-full",
       )}
     >
-      <div className="border-b border-foreground/10 px-4 pb-3 pt-4">
-        <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-[22px] font-semibold tracking-tight text-text">
-            Chats
-          </h1>
-
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-            {allConversations.length}
-          </span>
-        </div>
-
+      <div className="flex items-center gap-2 border-b border-foreground/10 px-4 pb-3 pt-4">
         <SearchField query={query} setQuery={setQuery} />
+
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={onNewMessage}
+          aria-label="New message"
+          title="New message"
+        >
+          <SquarePen aria-hidden="true" />
+        </Button>
       </div>
 
-      <ChatFilterTabs filter={filter} setFilter={setFilter} />
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <ChatListState
-          loading={loading}
-          userLoading={userLoading}
-          error={error}
-          visible={visible}
-          query={query}
-          filter={filter}
-          loadConversations={loadConversations}
-          selectConversation={selectConversation}
-          selectedId={selectedId}
-          listTime={listTime}
-        />
-      </div>
+      <ChatListState
+        loading={loading}
+        userLoading={userLoading}
+        error={error}
+        visible={visible}
+        query={query}
+        loadConversations={loadConversations}
+        selectConversation={selectConversation}
+        selectedId={selectedId}
+        listTime={listTime}
+      />
     </section>
   );
 }

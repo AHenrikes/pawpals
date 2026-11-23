@@ -15,9 +15,9 @@ export function EmptyState({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <p className="rounded-lg border border-dashed border-border/30 p-4 text-center text-sm text-text-muted">
+    <TypographyP className="rounded-lg border border-dashed border-border/30 p-4 text-center text-sm text-text-muted">
       {children}
-    </p>
+    </TypographyP>
   );
 }
 

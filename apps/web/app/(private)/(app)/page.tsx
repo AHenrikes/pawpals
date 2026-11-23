@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useUser } from "@/providers/UserProvider";
 import { Searchbar } from "@/components/modals/search/Searchbar";
 import { Button } from "@repo/ui/button";
-import { TypographyH1, TypographyP } from "@repo/ui/typography";
+import { Card } from "@repo/ui/card";
+import { TypographyH1, TypographyH2, TypographyP } from "@repo/ui/typography";
 import {
   ArrowRightIcon,
   SearchIcon,
@@ -18,7 +19,7 @@ export default function Dashboard() {
 
   return (
     <main className="container flex min-h-[calc(100svh-4rem)] max-w-6xl items-center py-10 sm:py-16">
-      <section className="glass-panel relative w-full overflow-hidden rounded-4xl p-6 sm:p-10 lg:p-14">
+      <Card variant="rounded" className="glass-panel relative w-full overflow-hidden rounded-4xl p-6 sm:p-10 lg:p-14">
         <div
           aria-hidden="true"
           className="absolute -right-20 -top-24 hidden size-72 rounded-full bg-primary/20 blur-3xl md:block"
@@ -60,42 +61,41 @@ export default function Dashboard() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="glass-control rounded-2xl p-5">
+            <Card variant="rounded" className="glass-control rounded-2xl p-5">
               <div className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
                 <SearchIcon />
               </div>
-              <h2 className="font-display text-lg font-semibold">
+              <TypographyH2 className="font-display text-lg">
                 Find your people
-              </h2>
-              <p className="mt-1 text-sm text-text-muted">
+              </TypographyH2>
+              <TypographyP className="mt-1 text-sm text-text-muted">
                 Search the community by name or username.
-              </p>
+              </TypographyP>
               <div className="mt-4">
                 <Searchbar />
               </div>
-            </div>
-            <Link
-              href="/settings"
-              className="glass-control group rounded-2xl p-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30"
-            >
-              <div className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                <UsersIcon />
-              </div>
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-lg font-semibold">
-                    Make it yours
-                  </h2>
-                  <p className="mt-1 text-sm text-text-muted">
-                    Polish your profile and preferences.
-                  </p>
+            </Card>
+            <Link href="/settings" className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30">
+              <Card variant="rounded" className="glass-control rounded-2xl p-5">
+                <div className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <UsersIcon />
                 </div>
-                <ArrowRightIcon className="size-5 text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-              </div>
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <TypographyH2 className="font-display text-lg">
+                      Make it yours
+                    </TypographyH2>
+                    <TypographyP className="mt-1 text-sm text-text-muted">
+                      Polish your profile and preferences.
+                    </TypographyP>
+                  </div>
+                  <ArrowRightIcon className="size-5 text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                </div>
+              </Card>
             </Link>
           </div>
         </div>
-      </section>
+      </Card>
     </main>
   );
 }

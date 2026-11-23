@@ -13,14 +13,13 @@ export const GET = withUser(
     const actor =
       request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
     const { id } = await context.params;
-    if (!isUuid(actor) || !isUuid(id))
+    const groupId = id.startsWith("g_") ? id.slice(2) : null;
+    if (!isUuid(actor) || !(isUuid(id) || isUuid(groupId)))
       return badRequest("Invalid conversation.");
     const { data, error } = await supabase
       .schema("social")
-      .rpc("list_direct_messages", {
-        p_actor: actor,
-        p_conversation: id,
-      });
+      .rpc(groupId ? "list_message_group_messages" : "list_direct_messages",
+        groupId ? { p_actor: actor, p_group: groupId } : { p_actor: actor, p_conversation: id });
     if (error?.code === "42501") return badRequest("Conversation unavailable.");
     if (error) return serverError(error.message);
     return okNoStore({ messages: data ?? [] });
@@ -33,9 +32,10 @@ export const POST = withUser(
       request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
     const { id } = await context.params;
     const body = await request.json().catch(() => ({}));
+    const groupId = id.startsWith("g_") ? id.slice(2) : null;
     if (
       !isUuid(actor) ||
-      !isUuid(id) ||
+      !(isUuid(id) || isUuid(groupId)) ||
       typeof body.body !== "string" ||
       !body.body.trim() ||
       body.body.trim().length > 4000
@@ -43,13 +43,11 @@ export const POST = withUser(
       return badRequest("Message must be 1 to 4000 characters.");
     const { data, error } = await supabase
       .schema("social")
-      .rpc("send_direct_message", {
-        p_actor: actor,
-        p_conversation: id,
-        p_body: body.body,
-      });
+      .rpc(groupId ? "send_message_group_message" : "send_direct_message",
+        groupId ? { p_actor: actor, p_group: groupId, p_body: body.body }
+          : { p_actor: actor, p_conversation: id, p_body: body.body });
     if (error?.code === "42501")
-      return badRequest("Messaging requires a mutual follow.");
+      return badRequest("Conversation unavailable or request pending.");
     if (error?.code === "PT429")
       return NextResponse.json(
         { error: "Too many messages. Try again in a minute." },
@@ -68,14 +66,14 @@ export const PATCH = withUser(
     const actor =
       request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
     const { id } = await context.params;
-    if (!isUuid(actor) || !isUuid(id))
+    const groupId = id.startsWith("g_") ? id.slice(2) : null;
+    if (!isUuid(actor) || !(isUuid(id) || isUuid(groupId)))
       return badRequest("Invalid conversation.");
     const { error } = await supabase
       .schema("social")
-      .rpc("mark_conversation_read", {
-        p_actor: actor,
-        p_conversation: id,
-      });
+      .rpc(groupId ? "mark_message_group_read" : "mark_conversation_read",
+        groupId ? { p_actor: actor, p_group: groupId }
+          : { p_actor: actor, p_conversation: id });
     if (error?.code === "42501") return badRequest("Conversation unavailable.");
     if (error) return serverError(error.message);
     return okNoStore({ ok: true });

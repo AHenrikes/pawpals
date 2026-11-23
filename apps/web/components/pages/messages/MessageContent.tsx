@@ -1,28 +1,20 @@
 import { FursonaTypes } from "@/types/fursona";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/popover";
 import { Check, MessageCircle, Send, Smile } from "lucide-react";
-import { Dispatch, RefObject, SetStateAction, useState } from "react";
+import { Dispatch, RefObject, SetStateAction, UIEvent, useState } from "react";
 import { cn } from "@repo/ui/lib/utils";
+import {
+  TypographyH2,
+  TypographyLead,
+  TypographyP,
+  TypographySmall,
+  TypographyXSmall,
+} from "@repo/ui/typography";
+import { type Conversation, Message } from "./MessagesPage";
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@repo/ui/input-group";
 import Link from "next/link";
-
-type Conversation = {
-  id: string;
-  peer_id: string;
-  username: string;
-  display_name: string;
-  avatar_url: string | null;
-  banner_url: string | null;
-  last_message: string | null;
-  last_message_at: string;
-  unread_count: number;
-};
-
-type Message = {
-  id: string;
-  sender_fursona_id: string;
-  body: string;
-  created_at: string;
-};
+import { Button } from "@repo/ui/button";
+import { Card } from "@repo/ui/card";
 
 type MessageContentProps = {
   selected?: Conversation;
@@ -31,6 +23,7 @@ type MessageContentProps = {
   messages: Message[];
   currentFursona: FursonaTypes | null;
   bottomRef: RefObject<HTMLLIElement | null>;
+  onMessagesScroll: (event: UIEvent<HTMLDivElement>) => void;
   day: (date: string) => string;
   time: (date: string) => string;
   chatError: string;
@@ -42,7 +35,19 @@ type MessageContentProps = {
   loading: boolean;
   userLoading: boolean;
   peerLoading: boolean;
-}
+  onRespondToRequest: (accept: boolean) => Promise<void>;
+  requestBusy: boolean;
+};
+
+type MessageListProps = Pick<
+  MessageContentProps,
+  | "messagesLoading"
+  | "messages"
+  | "currentFursona"
+  | "bottomRef"
+  | "day"
+  | "time"
+> & { selected: Conversation };
 
 const emoji = [
   "😀",
@@ -70,11 +75,6 @@ const emoji = [
   "😸",
   "🐶",
 ];
-
-type MessageListProps = Pick<
-  MessageContentProps,
-  "messagesLoading" | "messages" | "currentFursona" | "bottomRef" | "day" | "time"
-> & { selected: Conversation };
 
 function MessageRow({
   message,
@@ -107,6 +107,7 @@ function MessageRow({
           </span>
         </div>
       )}
+
       <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
         <div
           className={cn(
@@ -116,9 +117,10 @@ function MessageRow({
               : "rounded-bl-md border border-foreground/5 bg-background text-text",
           )}
         >
-          <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+          <TypographySmall className="text-text whitespace-pre-wrap wrap-break-word leading-relaxed">
             {message.body}
-          </p>
+          </TypographySmall>
+
           <span
             className={cn(
               "mt-0.5 flex items-center justify-end gap-1 text-[10px]",
@@ -126,6 +128,7 @@ function MessageRow({
             )}
           >
             {time(message.created_at)}
+
             {mine && <Check aria-label="Sent" className="size-3.5" />}
           </span>
         </div>
@@ -144,23 +147,35 @@ function MessageList({
   selected,
 }: MessageListProps) {
   if (messagesLoading && !messages.length) {
-    return <p className="text-center text-sm text-text-muted">Loading messages…</p>;
-  }
-
-  if (!messages.length) {
     return (
-      <div className="mx-auto mt-12 max-w-sm rounded-2xl bg-background/75 p-6 text-center shadow-sm">
-        <MessageCircle className="mx-auto mb-3 size-10 text-primary/50" />
-        <p className="font-medium text-text">Start the conversation</p>
-        <p className="mt-1 text-sm text-text-muted">
-          Send a message to {selected.display_name}.
-        </p>
+      <div className="grid place-content-center py-4">
+        <TypographySmall className="text-text-muted">
+          Loading messages…
+        </TypographySmall>
       </div>
     );
   }
 
+  if (!messages.length) {
+    return (
+      <Card variant="rounded" className="mx-auto mt-12 max-w-sm border-0 bg-background/75 p-6 text-center shadow-sm">
+        <MessageCircle className="mx-auto mb-3 size-10 text-primary/50" />
+
+        <TypographyLead className="text-text">
+          Start the conversation
+        </TypographyLead>
+
+        <TypographySmall className="mt-1 text-sm text-text-muted">
+          {selected.id.startsWith("g_")
+            ? "Say hello to the group."
+            : `Send a message to ${selected.display_name}.`}
+        </TypographySmall>
+      </Card>
+    );
+  }
+
   return (
-    <ol className="mx-auto flex max-w-3xl list-none flex-col gap-1.5 p-0">
+    <ol className="flex flex-col max-w-3xl mt-6 gap-1.5 mx-auto list-none p-0 md:mt-0">
       {messages.map((message, index) => (
         <MessageRow
           key={message.id}
@@ -184,65 +199,73 @@ function MessageComposer({
   sending,
   setDraft,
   draftRef,
-}: Readonly<Pick<
-  MessageContentProps,
-  "chatError" | "sendMessage" | "draft" | "sending" | "setDraft" | "draftRef"
->>) {
+}: Readonly<
+  Pick<
+    MessageContentProps,
+    "chatError" | "sendMessage" | "draft" | "sending" | "setDraft" | "draftRef"
+  >
+>) {
   const [emojiOpen, setEmojiOpen] = useState(false);
 
   return (
-    <div className="shrink-0 border-t border-foreground/10 bg-background/90 px-3 py-3 backdrop-blur-md sm:px-6">
+    <div className="shrink-0 border-t border-foreground/10 p-2">
       {chatError && (
-        <p role="alert" className="mx-auto mb-2 max-w-3xl text-xs text-destructive">
+        <TypographySmall
+          role="alert"
+          className="mx-auto mb-2 max-w-3xl text-destructive"
+        >
           {chatError}
-        </p>
+        </TypographySmall>
       )}
+
       <form
-        className="mx-auto flex max-w-3xl items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           void sendMessage();
         }}
+        className="mx-auto flex max-w-3xl gap-2"
       >
-        <div className="flex min-w-0 flex-1 items-end rounded-[22px] border border-foreground/10 bg-secondary/50 px-2 focus-within:border-primary/50">
-          <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label="Choose emoji"
-                className="mb-1 rounded-full p-2 text-text-muted hover:text-primary"
-              >
-                <Smile className="size-5" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent side="top" align="start" className="grid w-64 grid-cols-6 gap-1 p-2">
-              {emoji.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={`Insert ${value}`}
-                  onClick={() => {
-                    setDraft((text) => text + value);
-                    setEmojiOpen(false);
-                    draftRef.current?.focus();
-                  }}
-                  className="rounded-lg p-1.5 text-xl hover:bg-secondary"
-                >
-                  {value}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-          <label htmlFor="message-draft" className="sr-only">Message</label>
-          <textarea
+        <label htmlFor="message-draft" className="sr-only">Message</label>
+
+        <InputGroup className="flex min-w-0 p-1 px-2 rounded-full">
+          <InputGroupAddon>
+            <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+              <PopoverTrigger aria-label="Choose emoji" className="hover:text-text">
+                <Smile />
+              </PopoverTrigger>
+
+              <PopoverContent side="top" align="start" className="grid grid-cols-6 gap-1 p-2 mb-4">
+                {emoji.map((value) => (
+                  <Button
+                    key={value}
+                    variant={"ghost"}
+                    aria-label={`Insert ${value}`}
+                    onClick={() => {
+                      setDraft((text) => text + value);
+                      setEmojiOpen(false);
+                      draftRef.current?.focus();
+                    }}
+                    className="rounded-full p-2 text-2xl hover:bg-secondary"
+                  >
+                    {value}
+                  </Button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          </InputGroupAddon>
+
+          <InputGroupTextarea
             id="message-draft"
+            name="message"
             ref={draftRef}
             value={draft}
+            enterKeyHint="send"
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               const isImeComposing =
                 event.nativeEvent.isComposing ||
-                Reflect.get(event.nativeEvent, ["key", "Code"].join("")) === 229;
+                Reflect.get(event.nativeEvent, ["key", "Code"].join("")) ===
+                  229;
               if (event.key === "Enter" && !event.shiftKey && !isImeComposing) {
                 event.preventDefault();
                 void sendMessage();
@@ -251,30 +274,102 @@ function MessageComposer({
             rows={1}
             maxLength={4000}
             placeholder="Message"
-            className="max-h-36 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-sm text-text outline-none placeholder:text-text-muted"
+            className="max-h-36 min-h-10"
           />
-        </div>
-        <button
-          type="submit"
-          aria-label="Send message"
-          disabled={!draft.trim() || sending}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <Send className="size-5" />
-        </button>
+
+          <Button
+            size={"icon-lg"}
+            aria-label="Send message"
+            disabled={!draft.trim() || sending}
+            className="w-fit h-fit p-2 bg-transparent text-text rounded-full"
+          >
+            <Send />
+          </Button>
+        </InputGroup>
       </form>
-      <p className="sr-only">Press Enter to send, Shift+Enter for a new line.</p>
+
+      <TypographyP className="sr-only">Press Enter to send, Shift+Enter for a new line.</TypographyP>
     </div>
   );
 }
 
-function ConversationView(props: MessageContentProps & { selected: Conversation }) {
+function ConversationView(
+  props: MessageContentProps & { selected: Conversation },
+) {
+  const { selected } = props;
+  const requestReceived = selected.request_state === "received";
+  const requestSent =
+    selected.request_state === "sent" && Boolean(selected.last_message);
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-7" aria-live="polite">
+      {selected.id.startsWith("g_") && !props.standalone && (
+        <header className="border-b border-border px-4 py-3">
+          <TypographyH2 className="text-base">{selected.display_name}</TypographyH2>
+          <TypographyXSmall className="text-text-muted">
+            {selected.member_count ?? 0} members
+          </TypographyXSmall>
+        </header>
+      )}
+
+      {props.chatError && (requestReceived || requestSent) && (
+        <TypographyP role="alert" className="px-4 py-2 text-sm text-destructive">
+          {props.chatError}
+        </TypographyP>
+      )}
+
+      {requestReceived && (
+        <Card
+          variant="rounded"
+          className="rounded-none border-x-0 border-t-0 border-border bg-secondary/40 px-4 py-3 text-sm"
+          role="status"
+        >
+          <TypographyP className="font-medium">
+            Message request from {selected.display_name}
+          </TypographyP>
+
+          <TypographyP className="text-text-muted">
+            Accept to reply, or decline to remove this conversation.
+          </TypographyP>
+
+          <div className="mt-2 flex gap-2">
+            <Button
+              disabled={props.requestBusy}
+              onClick={() => void props.onRespondToRequest(true)}
+              className="min-h-11 rounded-lg px-4"
+            >
+              Accept
+            </Button>
+            <Button
+              variant="outline"
+              disabled={props.requestBusy}
+              onClick={() => void props.onRespondToRequest(false)}
+              className="min-h-11 rounded-lg px-4"
+            >
+              Decline
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {requestSent && (
+        <TypographyP
+          className="border-b border-border bg-secondary/40 px-4 py-3 text-sm text-text-muted"
+          role="status"
+        >
+          Request sent. You can message again after {selected.display_name}{" "}
+          accepts.
+        </TypographyP>
+      )}
+
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-7"
+        aria-live="polite"
+        onScroll={props.onMessagesScroll}
+      >
         <MessageList {...props} />
       </div>
-      <MessageComposer {...props} />
+
+      {!requestReceived && !requestSent && <MessageComposer {...props} />}
     </>
   );
 }
@@ -285,7 +380,12 @@ function EmptyConversation({
   loading,
   userLoading,
   peerLoading,
-}: Readonly<Pick<MessageContentProps, "standalone" | "chatError" | "loading" | "userLoading" | "peerLoading">>) {
+}: Readonly<
+  Pick<
+    MessageContentProps,
+    "standalone" | "chatError" | "loading" | "userLoading" | "peerLoading"
+  >
+>) {
   const isLoading = loading || userLoading || peerLoading;
   let title = "Your messages";
 
@@ -293,19 +393,28 @@ function EmptyConversation({
     title = isLoading ? "Loading conversation…" : "Conversation unavailable";
   }
 
-  const standaloneDescription = chatError || (isLoading ? "" : "This chat could not be found.");
-  const description = standalone ? standaloneDescription : "Select a chat to start messaging.";
+  const standaloneDescription =
+    chatError || (isLoading ? "" : "This chat could not be found.");
+  const description = standalone
+    ? standaloneDescription
+    : "Select a chat to start messaging.";
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 px-5 text-center text-text-muted">
-      <div className="rounded-full bg-primary/10 p-6">
+      <Card variant="rounded" className="rounded-full border-0 bg-primary/10 p-6">
         <MessageCircle className="size-12 text-primary/65" strokeWidth={1.5} />
-      </div>
+      </Card>
+
       <div>
-        <h2 className="text-lg font-semibold text-text">{title}</h2>
-        <p className="mt-1 text-sm">{description}</p>
+        <TypographyH2 className="text-lg text-text">{title}</TypographyH2>
+
+        <TypographyP className="mt-1 text-sm">{description}</TypographyP>
+
         {standalone && !isLoading && (
-          <Link href="/messages" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+          <Link
+            href="/messages"
+            className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
+          >
             Back to chats
           </Link>
         )}
@@ -319,9 +428,11 @@ export default function MessageContent(props: Readonly<MessageContentProps>) {
 
   return (
     <section
-      aria-label={selected ? `Conversation with ${selected.display_name}` : "Conversation"}
+      aria-label={
+        selected ? `Conversation with ${selected.display_name}` : "Conversation"
+      }
       className={cn(
-        "min-w-0 flex-1 flex-col bg-[radial-gradient(circle_at_15%_20%,hsl(var(--primary)/0.08),transparent_32%),radial-gradient(circle_at_85%_75%,hsl(var(--accent)/0.09),transparent_35%),hsl(var(--background))]",
+        "min-w-0 flex-1 flex-col",
         standalone ? "flex" : "hidden md:flex",
       )}
     >

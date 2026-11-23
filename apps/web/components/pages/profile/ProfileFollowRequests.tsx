@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/api-client";
 import { Button } from "@repo/ui/button";
+import { Card } from "@repo/ui/card";
+import { TypographyH2, TypographyP } from "@repo/ui/typography";
 
 type Request = {
   follower_fursona_id: string;
@@ -54,12 +56,12 @@ export default function ProfileFollowRequests({
 
   if (!requests.length && !error) return null;
   return (
-    <section className="mt-4 rounded-xl border border-border/30 p-4">
-      <h2 className="font-semibold">Follow requests</h2>
+    <Card variant="rounded" className="mt-4 border-border/30 p-4">
+      <TypographyH2 className="text-lg">Follow requests</TypographyH2>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <TypographyP role="alert" className="text-sm text-destructive">
           {error}
-        </p>
+        </TypographyP>
       )}
       {requests.map((item) => (
         <div
@@ -87,6 +89,6 @@ export default function ProfileFollowRequests({
           </span>
         </div>
       ))}
-    </section>
+    </Card>
   );
 }

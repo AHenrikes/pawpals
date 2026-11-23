@@ -2,6 +2,7 @@
 
 import type { FursonaProfile } from "@/types/fursona";
 import { TypographyLead, TypographyXSmall } from "@repo/ui/typography";
+import { Card } from "@repo/ui/card";
 import {
   CalendarDaysIcon,
   ExternalLinkIcon,
@@ -49,14 +50,14 @@ export default function ProfileAside({
       <div className="hidden space-y-4 lg:block">
         {/* Reputation */}
         {
-          <section className="rounded-xl border border-border/20 bg-secondary-dim/50 p-4">
+          <Card variant="rounded" className="border-border/20 bg-secondary-dim/50 p-4">
             <span className="flex items-center gap-2">
               <ShieldCheckIcon className="size-5 text-primary" />
               <TypographyLead>Reputation</TypographyLead>
             </span>
             <div className="mt-4 flex items-end justify-between">
               <div>
-                <p className="text-3xl font-bold">{reputation}</p>
+                <TypographyLead className="text-3xl font-bold">{reputation}</TypographyLead>
                 <TypographyXSmall className="text-text-muted">
                   Reputation points
                 </TypographyXSmall>
@@ -65,11 +66,11 @@ export default function ProfileAside({
                 {reputationLabel}
               </span>
             </div>
-          </section>
+          </Card>
         }
 
         {/* socials */}
-        <section className="rounded-xl border border-border/20 bg-secondary-dim/35 p-4">
+        <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
           <TypographyLead>Socials</TypographyLead>
 
           {socials.length > 0 ? (
@@ -92,11 +93,11 @@ export default function ProfileAside({
               <EmptyState>No social media links yet.</EmptyState>
             </div>
           )}
-        </section>
+        </Card>
 
         {/* Joined events */}
         {fursona.show_events !== false && (
-          <section className="rounded-xl border border-border/20 bg-secondary-dim/35 p-4">
+          <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
             <span className="flex items-center gap-2">
               <CalendarDaysIcon className="size-5 text-primary" />
               <TypographyLead>Events joined</TypographyLead>
@@ -105,12 +106,12 @@ export default function ProfileAside({
             <div className="mt-3">
               <EmptyState>No event joined yet.</EmptyState>
             </div>
-          </section>
+          </Card>
         )}
 
         {/* Joined communities */}
         {fursona.show_communities !== false && (
-          <section className="rounded-xl border border-border/20 bg-secondary-dim/35 p-4">
+          <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
             <span className="flex items-center gap-2">
               <UsersIcon className="size-5 text-primary" />
               <TypographyLead>Communities</TypographyLead>
@@ -119,12 +120,12 @@ export default function ProfileAside({
             <div className="mt-3">
               <EmptyState>No communities joined yet.</EmptyState>
             </div>
-          </section>
+          </Card>
         )}
 
         {fursona.show_events === false &&
           fursona.show_communities === false && (
-            <section className="rounded-xl border border-border/20 bg-secondary-dim/35 p-4">
+            <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
               <span className="flex items-center gap-2">
                 <UsersIcon className="size-5 text-primary" />
                 <TypographyLead>Suggested Accounts</TypographyLead>
@@ -132,7 +133,7 @@ export default function ProfileAside({
               <div className="mt-3">
                 <EmptyState>No suggested users found.</EmptyState>
               </div>
-            </section>
+            </Card>
           )}
       </div>
     </aside>

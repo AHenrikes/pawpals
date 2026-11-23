@@ -135,8 +135,6 @@ export default function MainNav() {
                         >
                           {label}
                         </motion.span>
-
-                        {/* <div className="h-2 w-2 rounded-full bg-primary shadow-lg shadow-red-500/70" /> */}
                       </div>
                     )}
                   </AnimatePresence>

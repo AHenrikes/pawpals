@@ -150,19 +150,17 @@ export default function ProfileInfo({
 
           {!isMobile && !isOwnProfile && (
             <div className="flex shrink-0 justify-self-end items-center gap-2">
-              {isFollowing && isMutual && (
-                <Button
-                  asChild
-                  size="icon"
-                  variant="accent"
-                  aria-label="Message fursona"
-                  className="shrink-0 p-2 text-text-muted hover:text-text"
-                >
-                  <Link href={`/messages?peer=${fursona.id}`}>
-                    <MailIcon />
-                  </Link>
-                </Button>
-              )}
+              <Button
+                asChild
+                size="icon"
+                variant="accent"
+                aria-label={isMutual ? "Message fursona" : "Send message request"}
+                className="shrink-0 p-2 text-text-muted hover:text-text"
+              >
+                <Link href={`/messages?peer=${fursona.id}`}>
+                  <MailIcon />
+                </Link>
+              </Button>
 
               <Button
                 variant={isFollowing || isPending ? "outline" : "default"}
@@ -245,16 +243,15 @@ export default function ProfileInfo({
       {/* CTA buttons */}
       {isMobile && !isOwnProfile && (
         <div className="grid grid-cols-2 gap-2">
-          {isFollowing && isMutual && (
-            <Button
-              aria-label="Message fursona"
-              className="shrink-0 rounded-md shadow-none"
-            >
-              <Link href={`/messages?peer=${fursona.id}`}>
-                <span className="sm:inline">Message</span>
-              </Link>
-            </Button>
-          )}
+          <Button
+            asChild
+            aria-label={isMutual ? "Message fursona" : "Send message request"}
+            className="shrink-0 rounded-md shadow-none"
+          >
+            <Link href={`/messages?peer=${fursona.id}`}>
+              <span className="sm:inline">{isMutual ? "Message" : "Request chat"}</span>
+            </Link>
+          </Button>
 
           <Button
             variant={
