@@ -14,6 +14,7 @@ export const AUTH_ROUTES = {
   ERROR: "/error",
   HOME: "/",
   SETTINGS: "/settings",
+  COMPONENTS: "/components",
 } as const;
 
 export type AuthRoute = (typeof AUTH_ROUTES)[keyof typeof AUTH_ROUTES];

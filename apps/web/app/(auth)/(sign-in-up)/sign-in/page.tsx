@@ -108,7 +108,13 @@ export default function SignIn() {
 
           <FormError message={error} className="pb-4" />
 
-          <Button size={"lg"} type="submit" className="h-12 rounded-sm">
+          <Button
+            size={"lg"}
+            type="submit"
+            variant={"primary"}
+            disabled={!values.email || !values.password || values.password.length < 3}
+            className="h-12"
+          >
             <span>Sign in</span>
           </Button>
         </FieldGroup>

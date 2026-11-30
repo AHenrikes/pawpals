@@ -16,6 +16,7 @@ import {
   ArrowDownIcon,
   SettingsIcon,
   MessageCircleIcon,
+  PuzzleIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -50,6 +51,7 @@ const mainNavItems: MainNavItem[] = [
   { href: AUTH_ROUTES.HOME, label: "Home", Icon: HomeIcon },
   { href: "/messages", label: "Messages", Icon: MessageCircleIcon },
   { href: AUTH_ROUTES.SETTINGS, label: "Settings", Icon: SettingsIcon },
+  { href: AUTH_ROUTES.COMPONENTS, label: "Components", Icon: PuzzleIcon },
 ];
 
 export default function MainNav() {

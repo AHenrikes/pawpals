@@ -238,6 +238,7 @@ export default function SignUpForm({
         step={step}
         setStep={setStep}
         goToFursonaStep={goToFursonaStep}
+        username={values.initFursona.username}
       />
     </form>
   );

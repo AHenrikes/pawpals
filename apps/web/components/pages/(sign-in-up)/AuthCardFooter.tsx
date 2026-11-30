@@ -1,14 +1,20 @@
 import { Button } from "@repo/ui/button";
 import { TypographyH4, TypographyP } from "@repo/ui/typography";
+import { type FursonaCreate } from "@/types/fursona";
 
 type StepSetter = React.Dispatch<React.SetStateAction<"account" | "fursona">>;
 
 interface AuthCardFooterProps {
-  values: { email: string };
+  values: { 
+    email: string
+    password: string;
+    confirmPassword: string;
+  };
   isLoading: boolean;
   step: string;
   setStep: StepSetter;
   goToFursonaStep: () => void;
+  username: string;
 }
 
 export default function AuthCardFooter({
@@ -17,14 +23,16 @@ export default function AuthCardFooter({
   step,
   setStep,
   goToFursonaStep,
+  username
 }: Readonly<AuthCardFooterProps>) {
   if (step === "account") {
     return (
       <Button
         size="lg"
+        variant={"primary"}
         onClick={goToFursonaStep}
-        disabled={!values.email}
-        className="h-12 w-full rounded-sm"
+        disabled={!values.email || !values.password || values.password !== values.confirmPassword}
+        className="h-12 w-full"
       >
         <TypographyH4>Next</TypographyH4>
       </Button>
@@ -32,22 +40,25 @@ export default function AuthCardFooter({
   }
 
   return (
-    <div className="flex gap-4">
+    <div className="grid grid-cols-2 gap-4 h-12">
       <Button
         size="lg"
+        variant={"accent"}
         onClick={() => setStep("account")}
-        className="h-12 w-full rounded-sm bg-accent"
+        className="h-full"
       >
-        <TypographyP className="text-text">Back</TypographyP>
+        <TypographyP>Back</TypographyP>
       </Button>
+
       <Button
         size="lg"
         type="submit"
+        variant={"primary"}
         data-no-page-transition
-        disabled={isLoading}
-        className="h-12 w-full rounded-sm"
+        disabled={isLoading || username.length < 3}
+        className="h-full"
       >
-        <TypographyP className="text-text">
+        <TypographyP>
           {isLoading ? "Creating account..." : "Sign up"}
         </TypographyP>
       </Button>
