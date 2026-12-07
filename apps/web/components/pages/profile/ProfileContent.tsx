@@ -26,7 +26,9 @@ const profileNav = [
 
 type ContentKey = (typeof profileNav)[number]["key"];
 
-export default function ProfileContent({ setIsAboutOpen } : Readonly<{ setIsAboutOpen: () => void }>) {
+export default function ProfileContent({
+  setIsAboutOpen,
+}: Readonly<{ setIsAboutOpen: () => void }>) {
   const [content, setContent] = useState<ContentKey>("gallery");
   const [direction, setDirection] = useState(0);
   const { motion: motionPreference } = useAppPreferences();
@@ -108,7 +110,9 @@ export default function ProfileContent({ setIsAboutOpen } : Readonly<{ setIsAbou
                 )}
               >
                 {Icon && <Icon className="size-5" aria-hidden="true" />}
-                <TypographySmall className="hidden md:block">{label}</TypographySmall>
+                <TypographySmall className="hidden md:block">
+                  {label}
+                </TypographySmall>
               </Button>
             );
           })}

@@ -10,10 +10,12 @@ export const GET = withUser(
     { params }: { params: Promise<{ id: string }> },
   ) => {
     const { id } = await params;
-    const actor = request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
+    const actor =
+      request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
     const after = request.nextUrl.searchParams.get("after");
 
-    if (!isUuid(actor) || !isUuid(id) || (after !== null && !isUuid(after))) return badRequest("Invalid mutual friends query");
+    if (!isUuid(actor) || !isUuid(id) || (after !== null && !isUuid(after)))
+      return badRequest("Invalid mutual friends query");
 
     const { data, error } = await supabase
       .schema("social")

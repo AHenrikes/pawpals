@@ -50,14 +50,19 @@ export default function ProfileAside({
       <div className="hidden space-y-4 lg:block">
         {/* Reputation */}
         {
-          <Card variant="rounded" className="border-border/20 bg-secondary-dim/50 p-4">
+          <Card
+            variant="rounded"
+            className="border-border/20 bg-secondary-dim/50 p-4"
+          >
             <span className="flex items-center gap-2">
               <ShieldCheckIcon className="size-5 text-primary" />
               <TypographyLead>Reputation</TypographyLead>
             </span>
             <div className="mt-4 flex items-end justify-between">
               <div>
-                <TypographyLead className="text-3xl font-bold">{reputation}</TypographyLead>
+                <TypographyLead className="text-3xl font-bold">
+                  {reputation}
+                </TypographyLead>
                 <TypographyXSmall className="text-text-muted">
                   Reputation points
                 </TypographyXSmall>
@@ -70,7 +75,10 @@ export default function ProfileAside({
         }
 
         {/* socials */}
-        <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
+        <Card
+          variant="rounded"
+          className="border-border/20 bg-secondary-dim/35 p-4"
+        >
           <TypographyLead>Socials</TypographyLead>
 
           {socials.length > 0 ? (
@@ -97,7 +105,10 @@ export default function ProfileAside({
 
         {/* Joined events */}
         {fursona.show_events !== false && (
-          <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
+          <Card
+            variant="rounded"
+            className="border-border/20 bg-secondary-dim/35 p-4"
+          >
             <span className="flex items-center gap-2">
               <CalendarDaysIcon className="size-5 text-primary" />
               <TypographyLead>Events joined</TypographyLead>
@@ -111,7 +122,10 @@ export default function ProfileAside({
 
         {/* Joined communities */}
         {fursona.show_communities !== false && (
-          <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
+          <Card
+            variant="rounded"
+            className="border-border/20 bg-secondary-dim/35 p-4"
+          >
             <span className="flex items-center gap-2">
               <UsersIcon className="size-5 text-primary" />
               <TypographyLead>Communities</TypographyLead>
@@ -125,7 +139,10 @@ export default function ProfileAside({
 
         {fursona.show_events === false &&
           fursona.show_communities === false && (
-            <Card variant="rounded" className="border-border/20 bg-secondary-dim/35 p-4">
+            <Card
+              variant="rounded"
+              className="border-border/20 bg-secondary-dim/35 p-4"
+            >
               <span className="flex items-center gap-2">
                 <UsersIcon className="size-5 text-primary" />
                 <TypographyLead>Suggested Accounts</TypographyLead>

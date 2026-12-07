@@ -78,7 +78,10 @@ export function TypographyP({
   ...props
 }: React.ComponentProps<"p">) {
   return (
-    <p className={cn("text-base text-inherit leading-7", className)} {...props} />
+    <p
+      className={cn("text-base text-inherit leading-7", className)}
+      {...props}
+    />
   );
 }
 

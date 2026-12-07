@@ -13,7 +13,7 @@ type ProfileAboutProps = {
 export default function ProfileAbout({
   fursona,
   isOwnProfile,
-  setIsAboutOpen
+  setIsAboutOpen,
 }: ProfileAboutProps) {
   return (
     <motion.div

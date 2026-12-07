@@ -9,7 +9,7 @@ type SampleRegion = "all" | "left" | "right" | "top" | "bottom";
 
 export function getMediaBackgroundColor(
   source: MediaSource,
-  region: SampleRegion = "all"
+  region: SampleRegion = "all",
 ): string | null {
   if (typeof document === "undefined") return null;
 
@@ -66,7 +66,11 @@ export function getMediaBackgroundColor(
     if (!weight) return null;
 
     return `#${[red, green, blue]
-      .map((value) => Math.round(value / weight).toString(16).padStart(2, "0"))
+      .map((value) =>
+        Math.round(value / weight)
+          .toString(16)
+          .padStart(2, "0"),
+      )
       .join("")}`;
   } catch {
     return null;

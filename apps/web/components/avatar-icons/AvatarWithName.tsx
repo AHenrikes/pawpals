@@ -8,7 +8,7 @@ import { TypographyLead, TypographyP } from "@repo/ui/typography";
 export default function AvatarWithName({
   size,
   showUserName,
-}: Readonly<{ size?: "lg" | "sm", showUserName?: boolean }>) {
+}: Readonly<{ size?: "lg" | "sm"; showUserName?: boolean }>) {
   const { currentFursona } = useUser();
 
   const displayName = currentFursona?.display_name || "Account";
