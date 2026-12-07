@@ -1,15 +1,16 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useSupabaseClient } from "@/hooks/useSupabaseClient";
 import { useUser } from "@/providers/UserProvider";
 
-type PresenceContextValue = {
+type Presence = {
+  actor: string | null;
   connected: boolean;
   onlineIds: ReadonlySet<string>;
 };
-
-const PresenceContext = createContext<PresenceContextValue>({
+const PresenceContext = createContext<Presence>({
+  actor: null,
   connected: false,
   onlineIds: new Set(),
 });
@@ -19,65 +20,90 @@ export function MessagePresenceProvider({
 }: Readonly<{ children: React.ReactNode }>) {
   const { currentFursona } = useUser();
   const supabase = useSupabaseClient();
-  const fursonaId = currentFursona?.id;
-  const [presence, setPresence] = useState<PresenceContextValue>({
+  const actor = currentFursona?.id ?? null;
+  const [presence, setPresence] = useState<Presence>({
+    actor: null,
     connected: false,
     onlineIds: new Set(),
   });
 
   useEffect(() => {
-    if (!fursonaId) return;
-
+    if (!actor) return;
     let active = true;
-    const channel = supabase.channel("presence:online", {
-      config: { private: true, presence: { key: fursonaId } },
-    });
+    let pending = false;
+    let generation = 0;
 
-    const sync = () => {
-      if (!active) return;
-      setPresence({
-        connected: true,
-        onlineIds: new Set(Object.keys(channel.presenceState())),
-      });
-    };
+    const sync = async () => {
+      if (pending && !document.hidden) return;
+      const request = ++generation;
+      pending = true;
+      const online = !document.hidden;
 
-    const syncVisibility = () => {
-      if (document.hidden) {
-        void channel.untrack();
-      } else {
-        void channel.track({ fursona_id: fursonaId });
+      try {
+        const { data, error } = await supabase
+          .schema("social")
+          .rpc("sync_member_presence", {
+            p_actor: actor,
+            p_online: online,
+          });
+        if (active && request === generation)
+          setPresence({
+            actor,
+            connected: !error && online,
+            onlineIds: new Set(!error && Array.isArray(data) ? data : []),
+          });
+      } catch {
+        if (active && request === generation)
+          setPresence({ actor, connected: false, onlineIds: new Set() });
+      } finally {
+        pending = false;
       }
     };
 
-    channel
-      .on("presence", { event: "sync" }, sync)
-      .subscribe((status) => {
-        if (!active) return;
-        if (status === "SUBSCRIBED") {
-          syncVisibility();
-        } else {
-          setPresence({ connected: false, onlineIds: new Set() });
-        }
-      });
+    const onVisibility = () => {
+      void sync();
+    };
+    void sync();
 
-    document.addEventListener("visibilitychange", syncVisibility);
-
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void sync();
+    }, 60000);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       active = false;
-      document.removeEventListener("visibilitychange", syncVisibility);
-      void supabase.removeChannel(channel);
-      setPresence({ connected: false, onlineIds: new Set() });
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Best effort; the server expires an abandoned heartbeat after 150 seconds.
+      void supabase
+        .schema("social")
+        .rpc("sync_member_presence", { p_actor: actor, p_online: false })
+        .then(() => {});
     };
-  }, [fursonaId, supabase]);
+  }, [actor, supabase]);
 
-  const value = useMemo(() => presence, [presence]);
   return (
-    <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>
+    <PresenceContext.Provider
+      value={
+        presence.actor === actor
+          ? presence
+          : {
+              actor,
+              connected: false,
+              onlineIds: new Set(),
+            }
+      }
+    >
+      {children}
+    </PresenceContext.Provider>
   );
 }
 
-export function useMessagePresence(peerId: string): "online" | "offline" | "unknown" {
-  const { connected, onlineIds } = useContext(PresenceContext);
-  if (!connected) return "unknown";
-  return onlineIds.has(peerId) ? "online" : "offline";
+export function useMessagePresence(
+  peerId: string,
+): "online" | "offline" | "unknown" {
+  const { currentFursona } = useUser();
+  const { actor, connected, onlineIds } = useContext(PresenceContext);
+  // Only mutual followers have presence visibility; absence is not proof of offline.
+  if (!connected || actor !== currentFursona?.id || !peerId) return "unknown";
+  return onlineIds.has(peerId) ? "online" : "unknown";
 }

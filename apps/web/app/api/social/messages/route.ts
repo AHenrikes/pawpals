@@ -1,5 +1,6 @@
 import { withUser } from "@/lib/auth/withUser";
 import { badRequest, okNoStore, serverError } from "@/lib/api/responses";
+import { parseCursor } from "@/lib/api/pagination";
 import type { NextRequest } from "next/server";
 
 const isUuid = (value: unknown): value is string =>
@@ -11,15 +12,13 @@ export const GET = withUser(
     const actor =
       request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
     if (!isUuid(actor)) return badRequest("Select a fursona first.");
+    const cursor = parseCursor(request.nextUrl.searchParams, true);
+    if (!cursor) return badRequest("Invalid conversation cursor.");
     const { data, error } = await supabase
       .schema("social")
-      .rpc("list_conversations", { p_actor: actor });
+      .rpc("conversation_page", { p_actor: actor, ...cursor });
     if (error) return serverError(error.message);
-    const { data: groups, error: groupError } = await supabase
-      .schema("social")
-      .rpc("list_message_groups", { p_actor: actor });
-    if (groupError) return serverError(groupError.message);
-    return okNoStore({ conversations: [...(data ?? []), ...(groups ?? [])] });
+    return okNoStore(data);
   },
 );
 

@@ -118,43 +118,50 @@
   text-transform: uppercase;
 }
 
+/* Brand fills and readable brand text need different lightness in dark mode. */
+@layer utilities {
+  .text-primary {
+    color: hsl(var(--text-primary));
+  }
+}
+
 @layer base {
   :root,
   .profile-theme-light {
     color-scheme: light;
     --radius: 0.375rem;
     --blur: 1.5rem;
-    --background: 0, 0%, 100%;
-    --foreground: 258, 43%, 6%;
-    --primary: 270, 100%, 70%;
-    --primary-dim: 272, 79%, 55%;
-    --primary-foreground: 270, 43%, 10%;
-    --secondary: 270, 31%, 93%;
-    --secondary-dim: 270, 30%, 75%;
-    --secondary-foreground: 258, 34%, 14%;
-    --accent: 274, 84%, 80%;
-    --accent-foreground: 269, 68%, 22%;
-    --surface: 274, 32%, 90%;
-    --surface-low: 274, 40%, 80%;
-    --surface-container-low: 274, 32%, 85%;
-    --surface-container-highest: 268, 27%, 97%;
-    --popover: 270, 43%, 96%;
+    --background: 250, 20%, 98%;
+    --foreground: 258, 22%, 14%;
+    --primary: 270, 65%, 43%;
+    --primary-dim: 270, 65%, 35%;
+    --primary-foreground: 0, 0%, 100%;
+    --secondary: 250, 16%, 93%;
+    --secondary-dim: 250, 14%, 89%;
+    --secondary-foreground: 258, 22%, 20%;
+    --accent: 270, 50%, 93%;
+    --accent-foreground: 270, 65%, 34%;
+    --surface: 0, 0%, 100%;
+    --surface-low: 250, 16%, 96%;
+    --surface-container-low: 250, 16%, 94%;
+    --surface-container-highest: 250, 16%, 91%;
+    --popover: 0, 0%, 100%;
     --popover-foreground: var(--foreground);
-    --card: 270, 90%, 94%;
+    --card: 0, 0%, 100%;
     --card-foreground: var(--foreground);
-    --muted: 268, 20%, 89%;
-    --muted-foreground: 260, 10%, 24%;
+    --muted: 250, 14%, 92%;
+    --muted-foreground: 258, 10%, 36%;
     --destructive: 356, 72%, 36%;
-    --input: 265, 18%, 82%;
-    --border: 265, 18%, 67%;
+    --input: 250, 10%, 61%;
+    --border: 250, 12%, 76%;
     --ring: 272, 79%, 45%;
 
     --headline: var(--foreground);
     --text: var(--foreground);
-    --text-primary: 270, 100%, 32%;
-    --text-secondary: var(--secondary);
+    --text-primary: var(--primary);
+    --text-secondary: 258, 12%, 32%;
     --text-destructive: var(--destructive);
-    --text-muted: 260, 10%, 50%;
+    --text-muted: 258, 10%, 36%;
 
     --font-display: "Manrope", "Segoe UI", sans-serif;
     --font-body: "Be Vietnam Pro", "Segoe UI", sans-serif;
@@ -182,7 +189,7 @@
     --accent-foreground: 272, 86%, 91%;
     --primary: 276, 83%, 55%;
     --primary-dim: 276, 76%, 40%;
-    --primary-foreground: 260, 48%, 90%;
+    --primary-foreground: 0, 0%, 100%;
     --secondary: 264, 31%, 16%;
     --secondary-dim: 262, 34%, 13%;
     --secondary-foreground: 270, 35%, 96%;
@@ -203,10 +210,10 @@
 
     --headline: var(--foreground);
     --text: var(--foreground);
-    --text-primary: var(--primary);
+    --text-primary: 276, 90%, 80%;
     --text-secondary: var(--primary-foreground);
     --text-destructive: var(--destructive);
-    --text-muted: 267, 13%, 50%;
+    --text-muted: 267, 13%, 72%;
 
     --font-display: "Manrope", "Segoe UI", sans-serif;
     --font-body: "Be Vietnam Pro", "Segoe UI", sans-serif;
@@ -230,9 +237,38 @@
   }
 
   body {
-    @apply min-h-dvh overflow-x-hidden bg-background text-foreground;
+    @apply min-h-dvh bg-background text-foreground;
     font-family: var(--font-body);
     text-rendering: optimizeLegibility;
+    overflow-wrap: break-word;
+  }
+
+  html {
+    scroll-padding-block: 5rem calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  :where(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+
+  @media (pointer: coarse) {
+    :where(
+      button,
+      [role="button"],
+      input:not([type="checkbox"], [type="radio"]),
+      select,
+      textarea
+    ) {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(button, a, input, textarea, select):focus-visible {
+      outline-color: Highlight;
+    }
   }
 
   button,
@@ -259,10 +295,6 @@
 }
 
 @layer components {
-  html {
-    scrollbar-width: none;
-  }
-
   .glass-panel {
     @apply border border-white/10 bg-surface;
   }
@@ -289,11 +321,11 @@
 
   @media (min-width: 768px) {
     .glass-panel {
-      @apply bg-surface/70 shadow-2xl shadow-black/10 backdrop-blur-2xl;
+      @apply bg-surface shadow-lg shadow-black/5;
     }
 
     .glass-control {
-      @apply bg-surface/55 shadow-sm backdrop-blur-xl;
+      @apply bg-surface shadow-sm;
     }
   }
 }
@@ -307,12 +339,6 @@
 #AppLayout {
   background: var(--gradient-background);
   min-height: 100dvh;
-}
-
-@media (min-width: 768px) {
-  #AppLayout {
-    background-attachment: fixed;
-  }
 }
 
 @media (width >= 480px) {
@@ -352,9 +378,17 @@
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property:
+      color, background-color, border-color, outline-color, box-shadow, opacity !important;
+  }
+  :is(
+    .animate-spin,
+    .animate-pulse,
+    .animate-bounce,
+    [class*="animate-in"],
+    [class*="animate-out"]
+  ) {
+    animation: none !important;
   }
 }
 
@@ -362,9 +396,19 @@ html[data-motion="reduced"] *,
 html[data-motion="reduced"] *::before,
 html[data-motion="reduced"] *::after {
   scroll-behavior: auto !important;
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition-property:
+    color, background-color, border-color, outline-color, box-shadow, opacity !important;
+}
+
+html[data-motion="reduced"]
+  :is(
+    .animate-spin,
+    .animate-pulse,
+    .animate-bounce,
+    [class*="animate-in"],
+    [class*="animate-out"]
+  ) {
+  animation: none !important;
 }
 
 html[data-text-size="large"] {

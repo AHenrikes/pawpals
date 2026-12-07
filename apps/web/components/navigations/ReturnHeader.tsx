@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { Button } from "@repo/ui/button";
 import { ArrowLeftIcon, CircleAlertIcon } from "lucide-react";
 import { Searchbar } from "../modals/search/Searchbar";
@@ -32,21 +33,15 @@ export default function ReturnHeader({
   backHref,
   title,
 }: Readonly<ReturnHeaderProp>) {
-  const { back, navigate, exitingPath, destinationPath } = usePageTransition();
+  const { reduceMotion } = useAppPreferences();
+  const { back, navigate } = usePageTransition();
   const pathname = useCurrentPath();
   const profilePage = getUsername(pathname);
-  const isExitingToProfile =
-    exitingPath === pathname && destinationPath?.startsWith("/@");
   const { override, searchQuery, setSearchQuery } = useReturnHeader();
   const [searchOpen, setSearchOpen] = useState(false);
 
   return (
-    <motion.header
-      initial={false}
-      animate={
-        isExitingToProfile ? { opacity: 0, y: -100 } : { opacity: 1, y: 0 }
-      }
-      transition={{ duration: 0.3, ease: "easeInOut" }}
+    <header
       className={cn(
         "top-0 w-full border-white/10 shadow-black/5 transition-colors z-50",
         profilePage
@@ -57,7 +52,7 @@ export default function ReturnHeader({
     >
       <div className="flex justify-between items-center h-16 px-2 gap-4 md:px-4">
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
+          initial={reduceMotion ? false : { opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex gap-2"
         >
@@ -104,7 +99,7 @@ export default function ReturnHeader({
           <NotificationBell />
 
           <motion.button
-            initial={{ opacity: 0, y: -10 }}
+            initial={reduceMotion ? false : { opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             aria-label="Page information"
             className="p-1 text-text-muted hover:text-text hover:cursor-pointer"
@@ -113,6 +108,6 @@ export default function ReturnHeader({
           </motion.button>
         </div>
       </div>
-    </motion.header>
+    </header>
   );
 }

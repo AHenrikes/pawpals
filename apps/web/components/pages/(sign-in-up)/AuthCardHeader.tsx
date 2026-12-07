@@ -8,7 +8,7 @@ export default function AuthCardHeader({
   activePath,
 }: Readonly<{ activePath: string }>) {
   return (
-    <CardHeader className="grid grid-cols-2 p-1 bg-secondary text-center rounded-sm shadow-xl overflow-hidden">
+    <CardHeader className="grid grid-cols-2 p-1 bg-secondary text-center rounded-sm shadow-sm dark:shadow-xl">
       <Link
         href={AUTH_ROUTES.SIGN_IN}
         data-no-page-transition

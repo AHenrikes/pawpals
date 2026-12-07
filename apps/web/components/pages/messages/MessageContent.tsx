@@ -11,7 +11,11 @@ import {
   TypographyXSmall,
 } from "@repo/ui/typography";
 import { type Conversation, Message } from "./MessagesPage";
-import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@repo/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupTextarea,
+} from "@repo/ui/input-group";
 import Link from "next/link";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
@@ -37,6 +41,10 @@ type MessageContentProps = {
   peerLoading: boolean;
   onRespondToRequest: (accept: boolean) => Promise<void>;
   requestBusy: boolean;
+  hasOlderMessages: boolean;
+  olderLoading: boolean;
+  loadOlderMessages: () => Promise<void>;
+  messageScrollerRef: RefObject<HTMLDivElement | null>;
 };
 
 type MessageListProps = Pick<
@@ -117,14 +125,14 @@ function MessageRow({
               : "rounded-bl-md border border-foreground/5 bg-background text-text",
           )}
         >
-          <TypographySmall className="text-text whitespace-pre-wrap wrap-break-word leading-relaxed">
+          <TypographySmall className="text-inherit whitespace-pre-wrap wrap-break-word leading-relaxed">
             {message.body}
           </TypographySmall>
 
           <span
             className={cn(
               "mt-0.5 flex items-center justify-end gap-1 text-[10px]",
-              mine ? "text-primary-foreground/75" : "text-text-muted",
+              mine ? "text-primary-foreground" : "text-text-muted",
             )}
           >
             {time(message.created_at)}
@@ -158,7 +166,10 @@ function MessageList({
 
   if (!messages.length) {
     return (
-      <Card variant="rounded" className="mx-auto mt-12 max-w-sm border-0 bg-background/75 p-6 text-center shadow-sm">
+      <Card
+        variant="rounded"
+        className="mx-auto mt-12 max-w-sm border-0 bg-background/75 p-6 text-center shadow-sm"
+      >
         <MessageCircle className="mx-auto mb-3 size-10 text-primary/50" />
 
         <TypographyLead className="text-text">
@@ -225,16 +236,25 @@ function MessageComposer({
         }}
         className="mx-auto flex max-w-3xl gap-2"
       >
-        <label htmlFor="message-draft" className="sr-only">Message</label>
+        <label htmlFor="message-draft" className="sr-only">
+          Message
+        </label>
 
         <InputGroup className="flex min-w-0 p-1 px-2 rounded-full">
           <InputGroupAddon>
             <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
-              <PopoverTrigger aria-label="Choose emoji" className="hover:text-text">
+              <PopoverTrigger
+                aria-label="Choose emoji"
+                className="hover:text-text"
+              >
                 <Smile />
               </PopoverTrigger>
 
-              <PopoverContent side="top" align="start" className="grid grid-cols-6 gap-1 p-2 mb-4">
+              <PopoverContent
+                side="top"
+                align="start"
+                className="grid grid-cols-6 gap-1 p-2 mb-4"
+              >
                 {emoji.map((value) => (
                   <Button
                     key={value}
@@ -288,7 +308,9 @@ function MessageComposer({
         </InputGroup>
       </form>
 
-      <TypographyP className="sr-only">Press Enter to send, Shift+Enter for a new line.</TypographyP>
+      <TypographyP className="sr-only">
+        Press Enter to send, Shift+Enter for a new line.
+      </TypographyP>
     </div>
   );
 }
@@ -296,7 +318,7 @@ function MessageComposer({
 function ConversationView(
   props: MessageContentProps & { selected: Conversation },
 ) {
-  const { selected } = props;
+  const { selected, messageScrollerRef } = props;
   const requestReceived = selected.request_state === "received";
   const requestSent =
     selected.request_state === "sent" && Boolean(selected.last_message);
@@ -304,7 +326,9 @@ function ConversationView(
     <>
       {selected.id.startsWith("g_") && !props.standalone && (
         <header className="border-b border-border px-4 py-3">
-          <TypographyH2 className="text-base">{selected.display_name}</TypographyH2>
+          <TypographyH2 className="text-base">
+            {selected.display_name}
+          </TypographyH2>
           <TypographyXSmall className="text-text-muted">
             {selected.member_count ?? 0} members
           </TypographyXSmall>
@@ -312,7 +336,10 @@ function ConversationView(
       )}
 
       {props.chatError && (requestReceived || requestSent) && (
-        <TypographyP role="alert" className="px-4 py-2 text-sm text-destructive">
+        <TypographyP
+          role="alert"
+          className="px-4 py-2 text-sm text-destructive"
+        >
           {props.chatError}
         </TypographyP>
       )}
@@ -362,10 +389,24 @@ function ConversationView(
       )}
 
       <div
+        ref={messageScrollerRef}
         className="min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-7"
         aria-live="polite"
         onScroll={props.onMessagesScroll}
       >
+        {props.hasOlderMessages && (
+          <div className="text-center pt-12 md:pt-0">
+            <Button
+              variant="outline"
+              disabled={props.olderLoading}
+              onClick={() => void props.loadOlderMessages()}
+            >
+              {props.olderLoading
+                ? "Loading older messages…"
+                : "Load older messages"}
+            </Button>
+          </div>
+        )}
         <MessageList {...props} />
       </div>
 
@@ -401,7 +442,10 @@ function EmptyConversation({
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 px-5 text-center text-text-muted">
-      <Card variant="rounded" className="rounded-full border-0 bg-primary/10 p-6">
+      <Card
+        variant="rounded"
+        className="rounded-full border-0 bg-primary/10 p-6"
+      >
         <MessageCircle className="size-12 text-primary/65" strokeWidth={1.5} />
       </Card>
 

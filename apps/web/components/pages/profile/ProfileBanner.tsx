@@ -1,3 +1,4 @@
+import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { motion } from "framer-motion";
 import { SettingsIcon } from "lucide-react";
 import { Button } from "@repo/ui/button";
@@ -17,6 +18,7 @@ export default function ProfileBanner({
   isOwnProfile,
   onClick,
 }: Readonly<ProfileBannerProps>) {
+  const { reduceMotion } = useAppPreferences();
   const { navigate } = usePageTransition();
 
   const handleSettingsClick = () => {
@@ -31,7 +33,7 @@ export default function ProfileBanner({
   return (
     <motion.div
       key="banner-content"
-      initial={{ opacity: 0, scale: 0.99 }}
+      initial={reduceMotion ? false : { opacity: 0, scale: 0.99 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className="relative flex h-56 w-full items-end justify-center sm:h-72 md:h-96 xl:h-112"

@@ -31,6 +31,9 @@ type MessageAsideProps = {
   selectedId: string | null;
   listTime: (date: string) => string;
   onNewMessage: () => void;
+  hasOlderChats: boolean;
+  olderChatsLoading: boolean;
+  loadOlderChats: () => Promise<void>;
 };
 
 function SearchField({
@@ -291,6 +294,9 @@ export default function MessageAside({
   selectedId,
   listTime,
   onNewMessage,
+  hasOlderChats,
+  olderChatsLoading,
+  loadOlderChats,
 }: Readonly<MessageAsideProps>) {
   return (
     <section
@@ -325,6 +331,19 @@ export default function MessageAside({
         selectedId={selectedId}
         listTime={listTime}
       />
+
+      {hasOlderChats && !loading && (
+        <div className="shrink-0 p-3">
+          <Button
+            className="w-full"
+            variant="outline"
+            disabled={olderChatsLoading}
+            onClick={() => void loadOlderChats()}
+          >
+            {olderChatsLoading ? "Loading older chats…" : "Load older chats"}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

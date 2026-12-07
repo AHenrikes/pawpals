@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { Button } from "@repo/ui/button";
 import {
   ArrowLeftIcon,
@@ -60,6 +61,7 @@ export default function MessageHeader({
   peer: MessagedPeer | null;
   messages?: readonly { body: string }[];
 }>) {
+  const { reduceMotion } = useAppPreferences();
   const { back, navigate } = usePageTransition();
   const { override } = useReturnHeader();
   const { currentFursona } = useUser();
@@ -75,20 +77,10 @@ export default function MessageHeader({
       queryKey: ["mutual-friends", currentFursona?.id, peerId],
       enabled: Boolean(currentFursona?.id && peerId),
       queryFn: async () => {
-        const actorId = currentFursona?.id;
-        if (!actorId) return [];
-        const [mine, theirs] = await Promise.all([
-          api.get<{ items: MutualFriend[] }>(
-            `/api/core/fursonas/${actorId}/connections?tab=following&page=0`,
-          ),
-          api.get<{ items: MutualFriend[] }>(
-            `/api/core/fursonas/${peerId}/connections?tab=following&page=0`,
-          ),
-        ]);
-        const mineById = new Map(
-          mine.items.map((friend) => [friend.id, friend]),
+        const result = await api.get<{ items: MutualFriend[] }>(
+          `/api/core/fursonas/${peerId}/mutuals`,
         );
-        return theirs.items.filter((friend) => mineById.has(friend.id));
+        return result.items;
       },
     });
 
@@ -187,28 +179,36 @@ export default function MessageHeader({
               </TypographyXSmall>
 
               <TypographyXSmall className="text-text-muted">
-                {presence === "unknown" ? "Status unavailable" : presence === "online" ? "Online" : "Offline"}
+                {presence === "unknown"
+                  ? "Status unavailable"
+                  : presence === "online"
+                    ? "Online"
+                    : "Offline"}
               </TypographyXSmall>
             </span>
           </DrawerTrigger>
 
-          <div className="flex items-center h-11 shrink-0 gap-6 p-2 rounded-full border border-border/60 bg-background">
+          <div className="flex items-center min-h-11 shrink-0 gap-1 rounded-full border border-border/60 bg-background">
             <motion.button
-              initial={{ opacity: 0, y: -10 }}
+              initial={reduceMotion ? false : { opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", duration: 0.35, ease: "easeOut" }}
               aria-label="Call user"
-              className="flex size-5 items-center justify-center text-text-muted hover:cursor-pointer hover:text-text"
+              disabled
+              title="Calling is not available yet"
+              className="flex size-11 items-center justify-center text-text-muted disabled:opacity-50"
             >
               <PhoneIcon aria-hidden="true" />
             </motion.button>
 
             <motion.button
-              initial={{ opacity: 0, y: -10 }}
+              initial={reduceMotion ? false : { opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", duration: 0.35, ease: "easeOut" }}
               aria-label="Open chat information"
-              className="flex size-5 items-center justify-center text-text-muted hover:cursor-pointer hover:text-text"
+              disabled
+              title="Additional chat actions are not available yet"
+              className="flex size-11 items-center justify-center text-text-muted disabled:opacity-50"
             >
               <EllipsisVerticalIcon aria-hidden="true" />
             </motion.button>

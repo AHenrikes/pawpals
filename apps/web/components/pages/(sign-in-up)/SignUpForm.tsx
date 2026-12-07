@@ -178,7 +178,6 @@ export default function SignUpForm({
                         aria-label={
                           showPassword ? "Hide password" : "Show password"
                         }
-                        aria-pressed={showPassword}
                         onClick={() => setShowPassword((visible) => !visible)}
                         className="text-text-muted hover:text-text"
                       >

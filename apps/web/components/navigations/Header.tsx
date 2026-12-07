@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import Link from "next/link";
 import { useState } from "react";
 import { SidebarTrigger } from "@/providers/SidebarProvider";
@@ -8,7 +9,6 @@ import { TypographyH1 } from "@repo/ui/typography";
 import { Searchbar } from "@/components/modals/search/Searchbar";
 import { cn } from "@repo/ui/lib/utils";
 import { motion } from "framer-motion";
-import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 import { NotificationBell } from "./NotificationBell";
 import { SettingsIcon } from "lucide-react";
 import { useCurrentPath } from "@/hooks/usePath";
@@ -20,18 +20,11 @@ export default function Header() {
   const pathname = useCurrentPath();
   const { query, setQuery } = useHeaderSearch();
   const [searchOpen, setSearchOpen] = useState(false);
-  const { exitingPath, destinationPath } = usePageTransition();
-  const isExitingToProfile =
-    exitingPath !== null && destinationPath?.startsWith("/@");
+  const { reduceMotion } = useAppPreferences();
 
   return (
     <div className="sticky top-0 w-full h-16 shrink-0 z-50">
-      <motion.header
-        initial={false}
-        animate={
-          isExitingToProfile ? { opacity: 0, y: -100 } : { opacity: 1, y: 0 }
-        }
-        transition={{ duration: 0.3, ease: "easeInOut" }}
+      <header
         className={cn(
           "absolute inset-0 w-full border-b border-b-white/10 bg-background transition-colors md:shadow-lg md:shadow-black/5",
           !searchOpen && "md:bg-background/65 md:backdrop-blur-2xl",
@@ -39,7 +32,7 @@ export default function Header() {
       >
         <div className="flex justify-between items-center h-16 px-2 gap-3 md:px-4">
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={reduceMotion ? false : { opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className="flex gap-1 items-center"
           >
@@ -47,6 +40,7 @@ export default function Header() {
 
             <Link
               href="/settings"
+              aria-label="Settings"
               className="flex items-center gap-3 rounded-full px-2 py-2 text-sm md:hidden hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
             >
               <SettingsIcon className="size-5" />
@@ -83,7 +77,7 @@ export default function Header() {
             </div>
           </div>
         </div>
-      </motion.header>
+      </header>
     </div>
   );
 }

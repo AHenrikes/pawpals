@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/api-client";
+import { clearSearchHistory } from "@/lib/helpers/safeStorage";
 import { toError } from "@/lib/helpers/error-utils";
 import { useSupabaseClient } from "@/hooks/useSupabaseClient";
 import { AUTH_ROUTES } from "@/lib/constants/auth";
@@ -39,6 +40,7 @@ export function UserProvider({
   const queryClient = useQueryClient();
   const isMountedRef = useRef(true);
   const refreshIdRef = useRef(0);
+  const historyAccountId = useRef<string | null>(null);
   const { navigate } = usePageTransition();
 
   const [account, setAccount] = useState<PrivateAccountTypes | null>(null);
@@ -60,6 +62,9 @@ export function UserProvider({
   }, []);
 
   const clearAuthState = useCallback(() => {
+    refreshIdRef.current += 1;
+    clearSearchHistory(historyAccountId.current);
+    historyAccountId.current = null;
     api.setActingFursona(null);
     queryClient.clear();
     setState({
@@ -81,6 +86,8 @@ export function UserProvider({
       }>("/api/core/accounts");
 
       if (refreshIdRef.current !== id) return;
+
+      historyAccountId.current = res.account.id;
 
       setState({
         account: {

@@ -8,6 +8,7 @@ type TextSize = "default" | "large";
 type AppThemeSource = "independent" | "profile";
 
 type AppPreferences = {
+  reduceMotion: boolean;
   motion: MotionPreference;
   setMotion: (value: MotionPreference) => void;
   textSize: TextSize;
@@ -31,6 +32,7 @@ export function AppPreferencesProvider({
     useState<AppThemeSource>("independent");
   const [systemReduced, setSystemReduced] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const reduceMotion = !loaded || motion === "reduced" || systemReduced;
 
   useEffect(() => {
     try {
@@ -75,6 +77,7 @@ export function AppPreferencesProvider({
 
   const value = useMemo(
     () => ({
+      reduceMotion,
       motion,
       setMotion,
       textSize,
@@ -84,16 +87,12 @@ export function AppPreferencesProvider({
       appThemeSource,
       setAppThemeSource,
     }),
-    [motion, textSize, followRequestAlerts, appThemeSource],
+    [motion, textSize, followRequestAlerts, appThemeSource, reduceMotion],
   );
 
   return (
     <AppPreferencesContext.Provider value={value}>
-      <MotionConfig
-        reducedMotion={
-          motion === "reduced" || systemReduced ? "always" : "never"
-        }
-      >
+      <MotionConfig reducedMotion={reduceMotion ? "always" : "never"}>
         {children}
       </MotionConfig>
     </AppPreferencesContext.Provider>

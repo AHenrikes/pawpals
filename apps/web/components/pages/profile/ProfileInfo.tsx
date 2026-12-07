@@ -1,3 +1,4 @@
+import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { FursonaProfile } from "@/types/fursona";
 import { getInitials } from "@/lib/helpers/getInitials";
 import { motion } from "framer-motion";
@@ -67,6 +68,7 @@ export default function ProfileInfo({
   toggle,
   onOpenConnections,
 }: Readonly<ProfileInfoProps>) {
+  const { reduceMotion } = useAppPreferences();
   const achievements = fursona.featured_achievements ?? [];
   const achievementDetails = useAchievement();
   const isMobile = useIsMobile();
@@ -89,7 +91,7 @@ export default function ProfileInfo({
     <>
       <motion.section
         key="avatar-content"
-        initial={{ opacity: 0, y: 20 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}
         className="flex w-full min-w-0 items-end gap-3 sm:gap-4"
@@ -154,7 +156,9 @@ export default function ProfileInfo({
                 asChild
                 size="icon"
                 variant="accent"
-                aria-label={isMutual ? "Message fursona" : "Send message request"}
+                aria-label={
+                  isMutual ? "Message fursona" : "Send message request"
+                }
                 className="shrink-0 p-2 text-text-muted hover:text-text"
               >
                 <Link href={`/messages?peer=${fursona.id}`}>
@@ -190,7 +194,7 @@ export default function ProfileInfo({
       <motion.div
         key="counts"
         className="grid grid-cols-4 gap-2 overflow-x-auto scrollbar-hide sm:flex"
-        initial={{ opacity: 0, y: 16 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.35, ease: "easeOut" }}
       >
@@ -249,7 +253,9 @@ export default function ProfileInfo({
             className="shrink-0 rounded-md shadow-none"
           >
             <Link href={`/messages?peer=${fursona.id}`}>
-              <TypographyP className="truncate">{isMutual ? "Message" : "Request chat"}</TypographyP>
+              <TypographyP className="truncate">
+                {isMutual ? "Message" : "Request chat"}
+              </TypographyP>
             </Link>
           </Button>
 

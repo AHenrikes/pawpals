@@ -1,3 +1,5 @@
+"use client";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,12 +9,7 @@ import {
 } from "@repo/ui/dropdown-menu";
 import { Button } from "@repo/ui/button";
 import { EllipsisVerticalIcon } from "lucide-react";
-
-const profileActions = [
-  { label: "Share", key: "share" },
-  { label: "Block", key: "block" },
-  { label: "Report", key: "report" },
-];
+import { toast } from "@repo/ui/sonner";
 
 export default function ProfileCTA() {
   return (
@@ -21,25 +18,38 @@ export default function ProfileCTA() {
         <Button
           size={"icon"}
           variant={"outline"}
+          aria-label="Profile actions"
           className="p-1.5 text-text-muted hover:text-text"
         >
-          <EllipsisVerticalIcon />
+          <EllipsisVerticalIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="p-0 rounded-sm">
         <DropdownMenuGroup>
-          {profileActions.map(({ label, key }) => (
-            <DropdownMenuItem key={key} asChild className="flex flex-col">
-              <Button
-                size={"icon"}
-                variant={"ghost"}
-                className="w-full rounded-none"
-              >
-                {label}
-              </Button>
-            </DropdownMenuItem>
-          ))}
+          <DropdownMenuItem
+            className="min-h-11"
+            onSelect={() => {
+              void (async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.href);
+                  toast.success("Profile link copied");
+                } catch {
+                  toast.error(
+                    "Could not copy the link. Copy it from your address bar.",
+                  );
+                }
+              })();
+            }}
+          >
+            Copy profile link
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled className="min-h-11">
+            Block — not available yet
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled className="min-h-11">
+            Report — not available yet
+          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

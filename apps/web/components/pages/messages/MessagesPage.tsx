@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "@/lib/api/api-client";
 import { useUser } from "@/providers/UserProvider";
 import { cn } from "@repo/ui/lib/utils";
@@ -61,12 +68,10 @@ const errorMessage = (error: unknown) =>
 const mergeMessages = (current: Message[], incoming: Message[]) => {
   const byId = new Map(current.map((message) => [message.id, message]));
   for (const message of incoming) byId.set(message.id, message);
-  const next = [...byId.values()]
-    .sort(
-      (a, b) =>
-        a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
-    )
-    .slice(-100);
+  const next = [...byId.values()].sort(
+    (a, b) =>
+      a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+  );
   return next.length === current.length &&
     next.every((message, index) => message.id === current[index]?.id)
     ? current
@@ -91,6 +96,16 @@ export default function MessagesPage({
     conversationId ?? null,
   );
   const [messages, setMessages] = useState<Message[]>([]);
+  const [hasOlderMessages, setHasOlderMessages] = useState(false);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const [hasOlderChats, setHasOlderChats] = useState(false);
+  const [olderChatsLoading, setOlderChatsLoading] = useState(false);
+  const [chatCursor, setChatCursor] = useState<Conversation | null>(null);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const historyExpanded = useRef(false);
+  const chatsExpanded = useRef(false);
+  const readThrough = useRef(new Map<string, string>());
+  const messageScroller = useRef<HTMLDivElement>(null);
   const { query, setQuery } = useHeaderSearch();
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -120,18 +135,41 @@ export default function MessagesPage({
   }, []);
 
   const loadConversations = useCallback(async (quiet = false) => {
+    if (!quiet) chatsExpanded.current = false;
     const request = ++listRequest.current;
     if (!quiet) setLoading(true);
     try {
-      const result = await api.get<{ conversations: Conversation[] }>(
-        "/api/social/messages",
-      );
-      const items = (result.conversations ?? []).map((item) => ({
-        ...item, peer_id: item.peer_id ?? "", username: item.username ?? "",
-        avatar_url: item.avatar_url ?? null, banner_url: item.banner_url ?? null,
-      })).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+      const result = await api.get<{
+        conversations: Conversation[];
+        hasMore: boolean;
+      }>("/api/social/messages");
+      const items = (result.conversations ?? [])
+        .map((item) => ({
+          ...item,
+          peer_id: item.peer_id ?? "",
+          username: item.username ?? "",
+          avatar_url: item.avatar_url ?? null,
+          banner_url: item.banner_url ?? null,
+        }))
+        .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
       if (request === listRequest.current) {
-        setConversations(items);
+        setConversations((current) =>
+          chatsExpanded.current
+            ? [
+                ...new Map(
+                  [...current, ...items].map((item) => [item.id, item]),
+                ).values(),
+              ].sort(
+                (a, b) =>
+                  b.last_message_at.localeCompare(a.last_message_at) ||
+                  b.id.localeCompare(a.id),
+              )
+            : items,
+        );
+        if (!chatsExpanded.current) {
+          setHasOlderChats(result.hasMore);
+          setChatCursor(items.at(-1) ?? null);
+        }
         setError("");
       }
       return items;
@@ -143,43 +181,65 @@ export default function MessagesPage({
     }
   }, []);
 
-  const openPeer = useCallback(async (peerId: string) => {
-    const { id } = await api.post<{ id: string }>("/api/social/messages", { peerId });
-    const [profile, items] = await Promise.all([
-      api.get<{ id: string; username: string; display_name: string; avatar_url: string | null; banner_url: string | null }>(
-        `/api/core/fursonas/${peerId}`),
-      loadConversations(true),
-    ]);
-    const listed = items?.find((item) => item.id === id);
-    setOpenedConversation(listed ?? {
-      id, peer_id: profile.id, username: profile.username,
-      display_name: profile.display_name, avatar_url: profile.avatar_url,
-      banner_url: profile.banner_url, last_message: null,
-      last_message_at: new Date().toISOString(), unread_count: 0,
-    });
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      router.push(`/messages/${id}?peer=${peerId}`);
-    } else {
-      activeChat.current = id;
-      setSelectedId(id);
-      setMessages([]);
-      setChatError("");
-      router.replace("/messages", { scroll: false });
-      window.setTimeout(() => draftRef.current?.focus(), 100);
-    }
-  }, [loadConversations, router]);
+  const openPeer = useCallback(
+    async (peerId: string) => {
+      const { id } = await api.post<{ id: string }>("/api/social/messages", {
+        peerId,
+      });
+      const [profile, items] = await Promise.all([
+        api.get<{
+          id: string;
+          username: string;
+          display_name: string;
+          avatar_url: string | null;
+          banner_url: string | null;
+        }>(`/api/core/fursonas/${peerId}`),
+        loadConversations(true),
+      ]);
+      const listed = items?.find((item) => item.id === id);
+      setOpenedConversation(
+        listed ?? {
+          id,
+          peer_id: profile.id,
+          username: profile.username,
+          display_name: profile.display_name,
+          avatar_url: profile.avatar_url,
+          banner_url: profile.banner_url,
+          last_message: null,
+          last_message_at: new Date().toISOString(),
+          unread_count: 0,
+        },
+      );
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        router.push(`/messages/${id}?peer=${peerId}`);
+      } else {
+        activeChat.current = id;
+        setSelectedId(id);
+        setMessages([]);
+        setChatError("");
+        router.replace("/messages", { scroll: false });
+        window.setTimeout(() => draftRef.current?.focus(), 100);
+      }
+    },
+    [loadConversations, router],
+  );
 
   const loadMessages = useCallback(async (id: string, quiet = false) => {
     const request = ++chatRequest.current;
     if (!quiet) setMessagesLoading(true);
     try {
-      const result = await api.get<{ messages: Message[] }>(
+      const result = await api.get<{ messages: Message[]; hasMore: boolean }>(
         `/api/social/messages/${id}`,
       );
       if (request !== chatRequest.current) return;
       setMessages((current) => mergeMessages(current, result.messages ?? []));
+      if (!historyExpanded.current) setHasOlderMessages(result.hasMore);
       setChatError("");
-      await api.patch(`/api/social/messages/${id}`);
+      const newest = result.messages.at(-1);
+      if (newest && readThrough.current.get(id) !== newest.id) {
+        await api.patch(`/api/social/messages/${id}`);
+        readThrough.current.set(id, newest.id);
+      }
       setConversations((items) =>
         items.map((item) =>
           item.id === id ? { ...item, unread_count: 0 } : item,
@@ -193,6 +253,80 @@ export default function MessagesPage({
     }
   }, []);
 
+  const loadOlderMessages = async () => {
+    const oldest = messages[0];
+    const id = selectedId;
+    if (!oldest || !id || olderLoading) return;
+    const actor = api.getActingFursona();
+    setOlderLoading(true);
+    const scroller = messageScroller.current;
+    const previousHeight = scroller?.scrollHeight ?? 0;
+    const previousTop = scroller?.scrollTop ?? 0;
+    try {
+      const cursor = new URLSearchParams({
+        beforeAt: oldest.created_at,
+        beforeId: oldest.id,
+      });
+      const result = await api.get<{ messages: Message[]; hasMore: boolean }>(
+        `/api/social/messages/${id}?${cursor}`,
+      );
+      if (activeChat.current !== id || actor !== api.getActingFursona()) return;
+      historyExpanded.current = true;
+      setMessages((current) => mergeMessages(current, result.messages));
+      setHasOlderMessages(result.hasMore);
+      setChatError("");
+      // Preserve the viewport when older rows are prepended.
+      requestAnimationFrame(() => {
+        if (scroller?.isConnected && activeChat.current === id)
+          scroller.scrollTop =
+            previousTop + scroller.scrollHeight - previousHeight;
+      });
+    } catch (cause) {
+      if (activeChat.current === id) setChatError(errorMessage(cause));
+    } finally {
+      setOlderLoading(false);
+    }
+  };
+
+  const loadOlderChats = async () => {
+    if (!chatCursor || olderChatsLoading) return;
+    const actor = api.getActingFursona();
+    setOlderChatsLoading(true);
+    try {
+      const cursor = new URLSearchParams({
+        beforeAt: chatCursor.last_message_at,
+        beforeId: chatCursor.id,
+      });
+      const result = await api.get<{
+        conversations: Conversation[];
+        hasMore: boolean;
+      }>(`/api/social/messages?${cursor}`);
+      if (actor !== api.getActingFursona()) return;
+      chatsExpanded.current = true;
+      setConversations((current) =>
+        [
+          ...new Map(
+            [...result.conversations, ...current].map((item) => [
+              item.id,
+              item,
+            ]),
+          ).values(),
+        ].sort(
+          (a, b) =>
+            b.last_message_at.localeCompare(a.last_message_at) ||
+            b.id.localeCompare(a.id),
+        ),
+      );
+      setChatCursor(result.conversations.at(-1) ?? null);
+      setHasOlderChats(result.hasMore);
+      setError("");
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setOlderChatsLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!currentFursona?.id) return;
     setConversations([]);
@@ -200,6 +334,12 @@ export default function MessagesPage({
     setSelectedId(conversationId ?? null);
     activeChat.current = conversationId ?? null;
     setMessages([]);
+    historyExpanded.current = false;
+    chatsExpanded.current = false;
+    readThrough.current.clear();
+    setHasOlderMessages(false);
+    setHasOlderChats(false);
+    setChatCursor(null);
     openedPeer.current = null;
   }, [currentFursona?.id, conversationId]);
 
@@ -208,7 +348,7 @@ export default function MessagesPage({
     void loadConversations();
     const interval = window.setInterval(
       () => void loadConversations(true),
-      10000,
+      30000,
     );
     return () => {
       window.clearInterval(interval);
@@ -219,11 +359,16 @@ export default function MessagesPage({
   }, [currentFursona?.id, conversationId, loadConversations, pageVisible]);
 
   useEffect(() => {
+    historyExpanded.current = false;
+    setHasOlderMessages(false);
+  }, [selectedId, currentFursona?.id]);
+
+  useEffect(() => {
     if (!selectedId || !currentFursona?.id || !pageVisible) return;
     void loadMessages(selectedId);
     const interval = window.setInterval(
       () => void loadMessages(selectedId, true),
-      5000,
+      realtimeConnected ? 60000 : 10000,
     );
     return () => {
       window.clearInterval(interval);
@@ -231,10 +376,22 @@ export default function MessagesPage({
       // eslint-disable-next-line react-hooks/exhaustive-deps
       chatRequest.current++;
     };
-  }, [selectedId, currentFursona?.id, loadMessages, pageVisible]);
+  }, [
+    selectedId,
+    currentFursona?.id,
+    loadMessages,
+    pageVisible,
+    realtimeConnected,
+  ]);
 
   useEffect(() => {
-    if (!selectedId || selectedId.startsWith("g_") || !currentFursona?.id || !pageVisible) return;
+    if (
+      !selectedId ||
+      selectedId.startsWith("g_") ||
+      !currentFursona?.id ||
+      !pageVisible
+    )
+      return;
     const id = selectedId;
     const channel = supabase
       .channel(`direct-messages:${id}`)
@@ -250,17 +407,31 @@ export default function MessagesPage({
           if (activeChat.current !== id) return;
           const message = row as Message;
           setMessages((current) => mergeMessages(current, [message]));
-          void api.patch(`/api/social/messages/${id}`).catch(() => {});
+          if (readThrough.current.get(id) !== message.id) {
+            void api
+              .patch(`/api/social/messages/${id}`)
+              .then(() => readThrough.current.set(id, message.id))
+              .catch(() => {});
+          }
           void loadConversations(true);
         },
       )
       .subscribe((status) => {
+        setRealtimeConnected(status === "SUBSCRIBED");
         if (status === "SUBSCRIBED") void loadMessages(id, true);
       });
     return () => {
+      setRealtimeConnected(false);
       void supabase.removeChannel(channel);
     };
-  }, [selectedId, currentFursona?.id, pageVisible, supabase, loadMessages, loadConversations]);
+  }, [
+    selectedId,
+    currentFursona?.id,
+    pageVisible,
+    supabase,
+    loadMessages,
+    loadConversations,
+  ]);
 
   useEffect(() => {
     if (!peerParam) openedPeer.current = null;
@@ -276,13 +447,12 @@ export default function MessagesPage({
       return;
     openedPeer.current = peerParam;
     let active = true;
-    void openPeer(peerParam)
-      .catch((cause) => {
-        if (active) {
-          openedPeer.current = null;
-          setError(errorMessage(cause));
-        }
-      });
+    void openPeer(peerParam).catch((cause) => {
+      if (active) {
+        openedPeer.current = null;
+        setError(errorMessage(cause));
+      }
+    });
     return () => {
       active = false;
     };
@@ -386,8 +556,11 @@ export default function MessagesPage({
         if (standalone) router.replace("/messages");
       }
       await loadConversations();
-    } catch (cause) { setChatError(errorMessage(cause)); }
-    finally { setRequestBusy(false); }
+    } catch (cause) {
+      setChatError(errorMessage(cause));
+    } finally {
+      setRequestBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -447,10 +620,14 @@ export default function MessagesPage({
       }
       void loadConversations(true);
       if (selected?.request_state === "sent") {
-        setConversations((items) => items.map((item) => item.id === conversationId
-          ? { ...item, last_message: body } : item));
-        setOpenedConversation((item) => item?.id === conversationId
-          ? { ...item, last_message: body } : item);
+        setConversations((items) =>
+          items.map((item) =>
+            item.id === conversationId ? { ...item, last_message: body } : item,
+          ),
+        );
+        setOpenedConversation((item) =>
+          item?.id === conversationId ? { ...item, last_message: body } : item,
+        );
       }
     } catch (cause) {
       if (activeChat.current === conversationId) {
@@ -464,31 +641,41 @@ export default function MessagesPage({
 
   return (
     <>
-      {standalone && (
-        selected?.id.startsWith("g_") ? (
+      {standalone &&
+        (selected?.id.startsWith("g_") ? (
           <header className="flex min-h-16 items-center gap-3 border-b border-border px-4">
-            <button type="button" onClick={() => router.push("/messages")}
-              className="flex min-h-11 items-center text-primary focus-visible:outline-2 focus-visible:outline-primary">Back to chats</button>
-            <span className="truncate font-semibold">{selected.display_name}</span>
+            <button
+              type="button"
+              onClick={() => router.push("/messages")}
+              className="flex min-h-11 items-center text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Back to chats
+            </button>
+            <span className="truncate font-semibold">
+              {selected.display_name}
+            </span>
           </header>
-        ) : <MessageHeader
-          backHref="/messages"
-          peer={
-            selected
-              ? {
-                  id: selected.peer_id,
-                  username: selected.username,
-                  displayName: selected.display_name,
-                  avatarUrl: selected.avatar_url,
-                  bannerUrl: selected.banner_url,
-                }
-              : null
-          }
-          messages={messages}
-        />
-      )}
+        ) : (
+          <MessageHeader
+            backHref="/messages"
+            peer={
+              selected
+                ? {
+                    id: selected.peer_id,
+                    username: selected.username,
+                    displayName: selected.display_name,
+                    avatarUrl: selected.avatar_url,
+                    bannerUrl: selected.banner_url,
+                  }
+                : null
+            }
+            messages={messages}
+          />
+        ))}
 
       <main
+        id="main-content"
+        tabIndex={-1}
         className={cn(
           "flex h-svh min-h-0 min-w-0 flex-1 overflow-hidden border-foreground/10 bg-background md:h-[calc(100dvh-4rem)]",
         )}
@@ -508,6 +695,9 @@ export default function MessagesPage({
           selectedId={selectedId}
           listTime={listTime}
           onNewMessage={() => setNewMessageOpen(true)}
+          hasOlderChats={hasOlderChats}
+          olderChatsLoading={olderChatsLoading}
+          loadOlderChats={loadOlderChats}
         />
 
         <MessageContent
@@ -520,7 +710,8 @@ export default function MessagesPage({
           onMessagesScroll={(event) => {
             const element = event.currentTarget;
             atBottom.current =
-              element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+              element.scrollHeight - element.scrollTop - element.clientHeight <
+              80;
           }}
           day={day}
           time={time}
@@ -535,14 +726,23 @@ export default function MessagesPage({
           peerLoading={peerLoading}
           onRespondToRequest={respondToRequest}
           requestBusy={requestBusy}
+          hasOlderMessages={hasOlderMessages}
+          olderLoading={olderLoading}
+          loadOlderMessages={loadOlderMessages}
+          messageScrollerRef={messageScroller}
         />
       </main>
-      <NewMessageDialog open={newMessageOpen} onOpenChange={setNewMessageOpen}
-        onDirect={openPeer} onGroup={(id) => {
+      <NewMessageDialog
+        open={newMessageOpen}
+        onOpenChange={setNewMessageOpen}
+        onDirect={openPeer}
+        onGroup={(id) => {
           void loadConversations();
-          if (window.matchMedia("(max-width: 767px)").matches) router.push(`/messages/${id}`);
+          if (window.matchMedia("(max-width: 767px)").matches)
+            router.push(`/messages/${id}`);
           else selectConversation(id);
-        }} />
+        }}
+      />
     </>
   );
 }

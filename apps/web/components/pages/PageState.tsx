@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
-import { TypographyH1, TypographyP, TypographyXSmall } from "@repo/ui/typography";
+import {
+  TypographyH1,
+  TypographyP,
+  TypographyXSmall,
+} from "@repo/ui/typography";
 import { ArrowRightIcon, HouseIcon, SearchXIcon } from "lucide-react";
 
 type PageStateProps = {
@@ -21,7 +25,10 @@ export default function PageState({
 }: Readonly<PageStateProps>) {
   return (
     <main className="container flex min-h-svh items-center justify-center px-4 py-24">
-      <Card variant="rounded" className="glass-panel relative w-full max-w-2xl overflow-hidden rounded-4xl p-8 text-center sm:p-12">
+      <Card
+        variant="rounded"
+        className="glass-panel relative w-full max-w-2xl overflow-hidden rounded-4xl p-8 text-center sm:p-12"
+      >
         <div
           aria-hidden="true"
           className="absolute -right-16 -top-20 hidden size-64 rounded-full bg-primary/15 blur-3xl md:block"

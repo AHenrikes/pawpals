@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useUser } from "@/providers/UserProvider";
+import {
+  readStorage,
+  writeStorage,
+  SEARCH_HISTORY_KEY,
+} from "@/lib/helpers/safeStorage";
 import {
   addHistorySelection,
   isSearchHistoryEntry,
@@ -8,30 +14,43 @@ import {
   type SearchHistoryEntry,
 } from "@/lib/search/searchHistoryEntries";
 
-const STORAGE_KEY = "pawpals:recent-search-selections";
-
 export function useSearchHistory() {
-  const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
+  const { account } = useUser();
+  const storageKey = account ? `${SEARCH_HISTORY_KEY}:${account.id}` : null;
+  const [stored, setStored] = useState<{
+    key: string | null;
+    items: SearchHistoryEntry[];
+  }>({ key: null, items: [] });
+  const history = useMemo(
+    () => (stored.key === storageKey ? stored.items : []),
+    [stored, storageKey],
+  );
 
   useEffect(() => {
     try {
-      const saved = globalThis.localStorage.getItem(STORAGE_KEY);
-      if (!saved) return;
-      const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        setHistory(
-          parsed.filter(isSearchHistoryEntry).slice(0, MAX_HISTORY_ITEMS),
-        );
-      }
+      writeStorage(SEARCH_HISTORY_KEY, null);
+      const parsed: unknown = JSON.parse(
+        storageKey ? (readStorage(storageKey) ?? "null") : "null",
+      );
+      setStored({
+        key: storageKey,
+        items: Array.isArray(parsed)
+          ? parsed.filter(isSearchHistoryEntry).slice(0, MAX_HISTORY_ITEMS)
+          : [],
+      });
     } catch {
-      globalThis.localStorage.removeItem(STORAGE_KEY);
+      if (storageKey) writeStorage(storageKey, null);
+      setStored({ key: storageKey, items: [] });
     }
-  }, []);
+  }, [storageKey]);
 
-  const save = useCallback((items: SearchHistoryEntry[]) => {
-    setHistory(items);
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, []);
+  const save = useCallback(
+    (items: SearchHistoryEntry[]) => {
+      setStored({ key: storageKey, items });
+      if (storageKey) writeStorage(storageKey, JSON.stringify(items));
+    },
+    [storageKey],
+  );
 
   const addSelection = useCallback(
     (entry: SearchHistoryEntry) => {

@@ -58,6 +58,7 @@ export default function SignIn() {
             <Input
               id="email"
               type="email"
+              name="email"
               placeholder="Example@pawpals.com"
               value={values.email}
               onChange={(e) => handleChange("email", e.target.value)}
@@ -69,7 +70,7 @@ export default function SignIn() {
           </Field>
 
           <Field>
-            <div className="flex items-center">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <FieldLabel htmlFor="password">Password</FieldLabel>
 
               <Link
@@ -83,6 +84,7 @@ export default function SignIn() {
             <InputGroup className="h-12 pr-2 bg-secondary border-none rounded-sm has-[[data-slot=input-group-control]:focus-visible]:ring-foreground/10 has-[[data-slot=input-group-control]:focus-visible]:ring-1">
               <InputGroupInput
                 id="password"
+                name="password"
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={values.password}
@@ -94,14 +96,21 @@ export default function SignIn() {
 
               <InputGroupAddon
                 align={"inline-end"}
-                onMouseDown={() => setShowPassword(true)}
-                onMouseUp={() => setShowPassword(false)}
-                onMouseLeave={() => setShowPassword(false)}
-                onTouchStart={() => setShowPassword(true)}
-                onTouchEnd={() => setShowPassword(false)}
-                className="cursor-pointer text-text-muted hover:text-text"
+                className="p-0 cursor-pointer text-text-muted hover:text-text"
               >
-                {!showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                <Button
+                  type="button"
+                  variant="none"
+                  size="icon-lg"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {!showPassword ? (
+                    <EyeOffIcon aria-hidden="true" />
+                  ) : (
+                    <EyeIcon aria-hidden="true" />
+                  )}
+                </Button>
               </InputGroupAddon>
             </InputGroup>
           </Field>
@@ -112,7 +121,9 @@ export default function SignIn() {
             size={"lg"}
             type="submit"
             variant={"primary"}
-            disabled={!values.email || !values.password || values.password.length < 3}
+            disabled={
+              !values.email || !values.password || values.password.length < 3
+            }
             className="h-12"
           >
             <span>Sign in</span>

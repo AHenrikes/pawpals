@@ -19,7 +19,10 @@ export default function Dashboard() {
 
   return (
     <main className="container flex min-h-[calc(100svh-4rem)] max-w-6xl items-center py-10 sm:py-16">
-      <Card variant="rounded" className="glass-panel relative w-full overflow-hidden rounded-4xl p-6 sm:p-10 lg:p-14">
+      <Card
+        variant="rounded"
+        className="glass-panel relative w-full overflow-hidden rounded-4xl p-6 sm:p-10 lg:p-14"
+      >
         <div
           aria-hidden="true"
           className="absolute -right-20 -top-24 hidden size-72 rounded-full bg-primary/20 blur-3xl md:block"
@@ -75,7 +78,10 @@ export default function Dashboard() {
                 <Searchbar />
               </div>
             </Card>
-            <Link href="/settings" className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30">
+            <Link
+              href="/settings"
+              className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30"
+            >
               <Card variant="rounded" className="glass-control rounded-2xl p-5">
                 <div className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
                   <UsersIcon />

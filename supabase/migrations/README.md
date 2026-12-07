@@ -27,7 +27,7 @@ including authentication, accounts, profiles, discovery, follows, and media.
 15. `20261101010001_direct_messages.sql` and `20261101010002_unstarted_conversations.sql` add private mutual-follow messaging.
 16. `20261113010001_direct_message_rate_limit.sql` limits each account to 30 sent messages per minute, including direct RPC calls.
 17. `20261115010001_message_requests_groups.sql` adds recipient-approved message requests and mutual-only group conversations with membership-checked RPCs.
-17. `20261113010002_profile_theme_app.sql` lets a fursona follow each visitor's app theme.
+18. `20261113010002_profile_theme_app.sql` lets a fursona follow each visitor's app theme.
 
 Add future schema changes as new, dated migrations. Do not edit these baseline
 files after a project has applied them. A database that already applied the old
@@ -109,6 +109,29 @@ supabase test db --local
 
 `db push` applies migrations; it is not a backup command. For an existing project,
 create a backup and cutover plan instead of treating this baseline as additive.
+
+## Member experience improvements (2026-12-07)
+
+`20261207010001_member_experience.sql` is an additive migration for existing
+projects. Apply it alongside the matching web changes; the new messaging API
+requires its RPCs. Validation during development uses rolled-back transactions,
+not a database reset or an automatic production deployment.
+
+- Presence is server-stamped, expires after 150 seconds, and is shared only with
+  mutual followers. Nonmutual or unavailable activity is shown as unknown.
+- Chat lists use 50-item cursor pages; message history uses 100-item pages.
+  Both use timestamp plus ID cursors so tied timestamps do not lose records.
+- Mutual-friend intersections are computed over the full follow graph, with
+  20-item pages, rather than intersecting two first-page lists in the browser.
+- Profile media uploads are limited to 10/minute and 64 stored objects/account
+  across both buckets. The existing 5 MiB/object limit still applies. Successful
+  profile replacement removes its old upload; failed saves clean up new uploads.
+  Any leftover unreferenced objects must be removed through the Storage API,
+  never by deleting Storage metadata directly.
+- Web thumbnails use static WebP (including GIF uploads), a 16-megapixel input
+  limit, at most four concurrent transforms/process, and a bounded 16 MiB
+  per-process derivative cache. Storage authorization precedes cache lookup.
+  Original downloads retain their original format.
 
 ## Required tests before production
 

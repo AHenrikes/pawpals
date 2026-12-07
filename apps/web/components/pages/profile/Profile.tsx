@@ -4,7 +4,7 @@ import { useUser } from "@/providers/UserProvider";
 import { useProfile } from "@/hooks/core/fursonas/useProfile";
 import { useProfileFollow } from "@/hooks/social/followers/useProfileFollow";
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   notFound,
   usePathname,
@@ -14,7 +14,6 @@ import {
 import { useProfileCounts } from "@/hooks/core/views/useProfileCounts";
 import { Dialog, DialogContent, DialogTitle } from "@repo/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@repo/ui/drawer";
-import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { useTheme } from "next-themes";
 import ProfileBanner from "@/components/pages/profile/ProfileBanner";
@@ -43,16 +42,11 @@ export default function ProfilePage({
 }: Readonly<AuthenticatedProfilePageProp>) {
   const { currentFursona, fursonas } = useUser();
   const { resolvedTheme } = useTheme();
-  const { motion: motionPreference } = useAppPreferences();
-  const prefersReducedMotion = useReducedMotion();
-  const reduceMotion = motionPreference === "reduced" || prefersReducedMotion;
+  const { reduceMotion } = useAppPreferences();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
-  const { exitingPath, destinationPath } = usePageTransition();
-  const isExiting =
-    exitingPath === pathname && !destinationPath?.startsWith("/@");
   const {
     profile,
     loading: profileLoading,
@@ -113,24 +107,12 @@ export default function ProfilePage({
   };
 
   const storedProfileTheme = (profile ?? initialProfile)?.profile_theme;
-  const resolvedProfileTheme = storedProfileTheme === "app" ? resolvedTheme : storedProfileTheme;
-  const profileTheme = resolvedProfileTheme === "light"
+  const resolvedProfileTheme =
+    storedProfileTheme === "app" ? resolvedTheme : storedProfileTheme;
+  const profileTheme =
+    resolvedProfileTheme === "light"
       ? "profile-theme-light"
       : "profile-theme-dark";
-
-  let headerTarget = { opacity: 1, y: 0 };
-  let headerTransition: Transition = {
-    duration: 1.5,
-    ease: "easeInOut",
-    delay: 0.45,
-  };
-
-  if (reduceMotion) {
-    headerTransition = { duration: 0 };
-  } else if (isExiting) {
-    headerTarget = { opacity: 0, y: -100 };
-    headerTransition = { duration: 0.3, ease: "easeIn" };
-  }
 
   if (profileLoading) {
     return (
@@ -178,9 +160,9 @@ export default function ProfilePage({
     <div className={`${profileTheme} min-h-svh bg-background text-text`}>
       <motion.div
         className="relative z-50"
-        initial={reduceMotion ? false : { opacity: 0, y: -100 }}
-        animate={headerTarget}
-        transition={headerTransition}
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: reduceMotion ? 0 : 0.15 }}
       >
         <ReturnHeader theme={profileTheme} />
       </motion.div>
@@ -225,7 +207,7 @@ export default function ProfilePage({
               />
 
               {/* Content */}
-              <ProfileContent  setIsAboutOpen={() => setIsAboutOpen(true)} />
+              <ProfileContent setIsAboutOpen={() => setIsAboutOpen(true)} />
             </div>
 
             <ProfileAside

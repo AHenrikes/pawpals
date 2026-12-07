@@ -25,7 +25,11 @@ export default async function AuthLayout({
     <>
       <AuthHeader />
 
-      <main className="container grid min-h-[calc(100svh-9rem)] flex-1 grid-cols-1 items-center gap-8 py-4 sm:py-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(26rem,0.95fr)] lg:gap-12 xl:gap-20">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="container grid min-h-[calc(100svh-9rem)] flex-1 grid-cols-1 items-center gap-8 py-4 sm:py-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(26rem,0.95fr)] lg:gap-12 xl:gap-20"
+      >
         <section className="hidden w-full lg:flex">
           <div className="flex flex-col justify-center w-full h-full max-w-180 mx-auto gap-4">
             <TypographyH2 className="flex flex-col text-4xl leading-[0.96] xl:text-6xl">
@@ -33,7 +37,7 @@ export default async function AuthLayout({
               <span className="text-primary">global pack.</span>
             </TypographyH2>
 
-            <Card className="h-[clamp(18rem,40vh,30rem)] w-full max-w-155 -rotate-3 rounded-4xl border border-white/5 bg-background p-4 shadow-[0_28px_80px_rgba(0,0,0,0.52)] xl:-rotate-6 xl:p-5">
+            <Card className="h-[clamp(18rem,40vh,30rem)] w-full max-w-155 -rotate-3 rounded-4xl border border-border/60 bg-background p-4 shadow-xl shadow-primary/10 dark:border-white/5 dark:shadow-[0_28px_80px_rgba(0,0,0,0.52)] xl:-rotate-6 xl:p-5">
               <CardContent className="relative h-full overflow-hidden rounded-4xl border-border bg-background p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.03)] rotate-3">
                 <div
                   className="absolute inset-0 opacity-90"
@@ -45,10 +49,10 @@ export default async function AuthLayout({
                 />
 
                 <div className="absolute inset-0 bg-[repeating-linear-gradient(120deg,transparent_0,transparent_17px,rgba(255,0,84,0.11)_18px,transparent_24px)] opacity-40" />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0,rgba(0,0,0,0.42)_76%)]" />
+                <div className="absolute inset-0 bg-linear-to-t from-accent/70 to-transparent dark:bg-[radial-gradient(circle_at_center,transparent_0,rgba(0,0,0,0.42)_76%)]" />
 
                 <CardDescription className="relative flex h-full flex-col justify-end">
-                  <TypographyP className="text-[0.68rem] uppercase tracking-[0.45em] text-[#cb8fff]">
+                  <TypographyP className="text-[0.68rem] uppercase tracking-[0.45em] text-primary dark:text-[#cb8fff]">
                     Featured artist
                   </TypographyP>
 
@@ -61,7 +65,7 @@ export default async function AuthLayout({
           </div>
         </section>
 
-        <section className="w-full max-w-xl place-self-center rounded-2xl bg-secondary-dim/80 p-4 shadow-2xl ring-1 ring-white/5 sm:p-7 lg:p-8">
+        <section className="w-full max-w-xl place-self-center rounded-2xl bg-surface p-4 shadow-lg shadow-black/5 ring-1 ring-border/60 dark:bg-secondary-dim/80 dark:shadow-2xl dark:ring-white/5 sm:p-7 lg:p-8">
           <Card className="space-y-6 sm:space-y-8">{children}</Card>
         </section>
       </main>

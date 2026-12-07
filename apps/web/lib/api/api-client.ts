@@ -4,6 +4,8 @@
  * Usage: import { api } from "@/lib/api/api-client"; api.get<T>(endpoint)
  */
 
+import { readStorage, writeStorage } from "@/lib/helpers/safeStorage";
+
 interface ApiError {
   message: string;
   status: number;
@@ -13,6 +15,7 @@ interface ApiError {
 class APIClient {
   private readonly baseUrl: string;
   private readonly defaultHeaders: HeadersInit;
+  private actingFursonaId: string | null = null;
 
   constructor() {
     this.baseUrl =
@@ -24,9 +27,7 @@ class APIClient {
 
   private getHeaders(): HeadersInit {
     if (globalThis.window === undefined) return this.defaultHeaders;
-    const actingFursonaId = globalThis.window.localStorage.getItem(
-      "pawpals:acting-fursona-id",
-    );
+    const actingFursonaId = this.getActingFursona();
     return actingFursonaId
       ? { ...this.defaultHeaders, "x-acting-fursona-id": actingFursonaId }
       : this.defaultHeaders;
@@ -34,19 +35,13 @@ class APIClient {
 
   setActingFursona(fursonaId: string | null) {
     if (globalThis.window === undefined) return;
-    if (fursonaId) {
-      globalThis.window.localStorage.setItem(
-        "pawpals:acting-fursona-id",
-        fursonaId,
-      );
-    } else {
-      globalThis.window.localStorage.removeItem("pawpals:acting-fursona-id");
-    }
+    this.actingFursonaId = fursonaId;
+    writeStorage("pawpals:acting-fursona-id", fursonaId);
   }
 
   getActingFursona(): string | null {
     if (globalThis.window === undefined) return null;
-    return globalThis.window.localStorage.getItem("pawpals:acting-fursona-id");
+    return readStorage("pawpals:acting-fursona-id") ?? this.actingFursonaId;
   }
 
   /**

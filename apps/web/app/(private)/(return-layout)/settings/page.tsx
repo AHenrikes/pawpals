@@ -8,9 +8,13 @@ export default function Settings() {
   return (
     <>
       <ReturnHeader />
-      <div className="flex h-dvh flex-col overflow-hidden bg-background pt-16 md:flex-row">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex h-dvh flex-col overflow-hidden bg-background pt-16 md:flex-row"
+      >
         <SettingsPage mobileNavigation />
-      </div>
+      </main>
     </>
   );
 }

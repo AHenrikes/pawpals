@@ -1,11 +1,10 @@
 import { Button } from "@repo/ui/button";
-import { TypographyH4, TypographyP } from "@repo/ui/typography";
 
 type StepSetter = React.Dispatch<React.SetStateAction<"account" | "fursona">>;
 
 interface AuthCardFooterProps {
-  values: { 
-    email: string
+  values: {
+    email: string;
     password: string;
     confirmPassword: string;
   };
@@ -22,7 +21,7 @@ export default function AuthCardFooter({
   step,
   setStep,
   goToFursonaStep,
-  username
+  username,
 }: Readonly<AuthCardFooterProps>) {
   if (step === "account") {
     return (
@@ -30,10 +29,14 @@ export default function AuthCardFooter({
         size="lg"
         variant={"primary"}
         onClick={goToFursonaStep}
-        disabled={!values.email || !values.password || values.password !== values.confirmPassword}
+        disabled={
+          !values.email ||
+          !values.password ||
+          values.password !== values.confirmPassword
+        }
         className="h-12 w-full"
       >
-        <TypographyH4>Next</TypographyH4>
+        Next
       </Button>
     );
   }
@@ -46,7 +49,7 @@ export default function AuthCardFooter({
         onClick={() => setStep("account")}
         className="h-full"
       >
-        <TypographyP>Back</TypographyP>
+        Back
       </Button>
 
       <Button
@@ -57,9 +60,7 @@ export default function AuthCardFooter({
         disabled={isLoading || username.length < 3}
         className="h-full"
       >
-        <TypographyP>
-          {isLoading ? "Creating account..." : "Sign up"}
-        </TypographyP>
+        {isLoading ? "Creating account..." : "Sign up"}
       </Button>
     </div>
   );
