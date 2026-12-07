@@ -63,7 +63,7 @@ export default function ProfileBanner({
             variant={"outline"}
             onClick={handleSettingsClick}
             aria-label="Edit profile settings"
-            className="p-1 text-text-muted hover:text-text"
+            className="p-1 text-text-muted rounded-full hover:text-text"
           >
             <SettingsIcon />
           </Button>

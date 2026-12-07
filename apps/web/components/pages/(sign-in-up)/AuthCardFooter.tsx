@@ -1,6 +1,5 @@
 import { Button } from "@repo/ui/button";
 import { TypographyH4, TypographyP } from "@repo/ui/typography";
-import { type FursonaCreate } from "@/types/fursona";
 
 type StepSetter = React.Dispatch<React.SetStateAction<"account" | "fursona">>;
 

@@ -210,13 +210,13 @@ export default function ProfileInfo({
                   }
                   aria-haspopup="dialog"
                   aria-label={`${count} ${label.toLowerCase()}`}
-                  className="flex h-auto w-full min-w-16 flex-col items-center gap-1.5 rounded-sm bg-secondary-dim/40 px-2 py-2 hover:bg-secondary-dim md:flex-row md:gap-2 md:bg-transparent"
+                  className="flex h-auto w-full min-w-16 flex-col items-center gap-1.5 rounded-sm bg-secondary-dim/40 px-2 py-2 hover:bg-secondary-dim sm:flex-row sm:gap-2 sm:bg-transparent"
                 >
-                  <TypographyLead className="text-base font-bold text-text md:text-xl">
+                  <TypographyLead className="text-base font-bold">
                     {formatNumbers(count)}
                   </TypographyLead>
 
-                  <TypographyXSmall className="text-[0.65rem] text-text-muted md:text-xs">
+                  <TypographyXSmall className="text-text-muted">
                     {label}
                   </TypographyXSmall>
                 </Button>
@@ -228,11 +228,11 @@ export default function ProfileInfo({
               key={label}
               className="flex min-w-16 flex-col items-center gap-1.5 rounded-sm bg-secondary-dim/40 px-2 py-2 sm:min-w-0 sm:flex-row sm:bg-transparent sm:p-0"
             >
-              <TypographyLead className="text-base font-bold text-text sm:text-xl">
+              <TypographyLead className="text-base font-bold">
                 {formatNumbers(count)}
               </TypographyLead>
 
-              <TypographyXSmall className="text-[0.65rem] text-text-muted sm:text-xs">
+              <TypographyXSmall className="text-text-muted">
                 {label}
               </TypographyXSmall>
             </div>
@@ -249,13 +249,13 @@ export default function ProfileInfo({
             className="shrink-0 rounded-md shadow-none"
           >
             <Link href={`/messages?peer=${fursona.id}`}>
-              <span className="sm:inline">{isMutual ? "Message" : "Request chat"}</span>
+              <TypographyP className="truncate">{isMutual ? "Message" : "Request chat"}</TypographyP>
             </Link>
           </Button>
 
           <Button
             variant={
-              (isFollowing && isMutual) || isPending ? "outline" : "default"
+              (isFollowing && isMutual) || isPending ? "outline" : "primary"
             }
             onClick={() => toggle()}
             disabled={followLoading}
@@ -265,25 +265,9 @@ export default function ProfileInfo({
             {followLoading ? (
               <Loader2Icon className="h-4 w-4 animate-spin" />
             ) : (
-              <span className="sm:inline">{followLabel}</span>
+              <TypographyP>{followLabel}</TypographyP>
             )}
           </Button>
-
-          {!isMutual && (
-            <Button
-              variant={"outline"}
-              onClick={() => toggle()}
-              disabled={followLoading}
-              aria-label={followLabel}
-              className="shrink-0 rounded-md px-3 sm:px-4"
-            >
-              {followLoading ? (
-                <Loader2Icon className="h-4 w-4 animate-spin" />
-              ) : (
-                <span className="sm:inline">share</span>
-              )}
-            </Button>
-          )}
         </div>
       )}
     </>

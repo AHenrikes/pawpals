@@ -28,6 +28,7 @@ import ProfileContent from "./ProfileContent";
 import ReturnHeader from "@/components/navigations/ReturnHeader";
 import ProfileConnections, { type ConnectionTab } from "./ProfileConnections";
 import useIsMobile from "@/hooks/useIsMobile";
+import ProfileAboutModal from "./ProfileAboutModal";
 
 type AuthenticatedProfilePageProp = {
   username: string;
@@ -59,6 +60,7 @@ export default function ProfilePage({
     refetch,
   } = useProfile(username, initialProfile, initialActorId);
 
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [connectionsTab, setConnectionsTab] = useState<ConnectionTab | null>(
     null,
@@ -219,11 +221,11 @@ export default function ProfilePage({
               <ProfileAbout
                 fursona={viewedFursona}
                 isOwnProfile={isOwnProfile}
-                theme={profileTheme}
+                setIsAboutOpen={() => setIsAboutOpen(true)}
               />
 
               {/* Content */}
-              <ProfileContent />
+              <ProfileContent  setIsAboutOpen={() => setIsAboutOpen(true)} />
             </div>
 
             <ProfileAside
@@ -282,6 +284,14 @@ export default function ProfilePage({
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Profile about modal */}
+      <ProfileAboutModal
+        fursona={viewedFursona}
+        isOpen={isAboutOpen}
+        onClose={() => setIsAboutOpen(false)}
+        theme={profileTheme}
+      />
     </div>
   );
 }

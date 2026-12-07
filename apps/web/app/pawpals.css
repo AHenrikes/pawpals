@@ -124,23 +124,23 @@
     color-scheme: light;
     --radius: 0.375rem;
     --blur: 1.5rem;
-    --background: 270, 43%, 85%;
-    --foreground: 258, 34%, 12%;
-    --primary: 270, 100%, 45%;
-    --primary-dim: 272, 79%, 39%;
-    --primary-foreground: 0, 0%, 100%;
-    --secondary: 270, 31%, 97%;
-    --secondary-dim: 270, 30%, 80%;
+    --background: 0, 0%, 100%;
+    --foreground: 258, 43%, 6%;
+    --primary: 270, 100%, 70%;
+    --primary-dim: 272, 79%, 55%;
+    --primary-foreground: 270, 43%, 10%;
+    --secondary: 270, 31%, 93%;
+    --secondary-dim: 270, 30%, 75%;
     --secondary-foreground: 258, 34%, 14%;
     --accent: 274, 84%, 80%;
     --accent-foreground: 269, 68%, 22%;
     --surface: 274, 32%, 90%;
     --surface-low: 274, 40%, 80%;
-    --surface-container-low: 274, 32%, 94%;
-    --surface-container-highest: 268, 27%, 100%;
-    --popover: 0, 0%, 100%;
+    --surface-container-low: 274, 32%, 85%;
+    --surface-container-highest: 268, 27%, 97%;
+    --popover: 270, 43%, 96%;
     --popover-foreground: var(--foreground);
-    --card: 0, 0%, 100%;
+    --card: 270, 90%, 94%;
     --card-foreground: var(--foreground);
     --muted: 268, 20%, 89%;
     --muted-foreground: 260, 10%, 24%;
@@ -162,12 +162,12 @@
     --gradient-background:
       radial-gradient(
         circle at 15% 10%,
-        hsl(276 88% 88% / 0.72),
+        hsl(276 88% 90% / 0.72),
         transparent 32rem
       ),
       radial-gradient(
         circle at 92% 85%,
-        hsl(326 88% 91% / 0.65),
+        hsl(326 88% 99% / 0.65),
         transparent 28rem
       ),
       hsl(var(--background));
@@ -177,12 +177,12 @@
   .profile-theme-dark {
     color-scheme: dark;
     --background: 258, 43%, 6%;
-    --foreground: 270, 43%, 85%;
+    --foreground: 270, 43%, 100%;
     --accent: 276, 55%, 30%;
     --accent-foreground: 272, 86%, 91%;
-    --primary: 276, 83%, 75%;
-    --primary-dim: 276, 76%, 56%;
-    --primary-foreground: 260, 48%, 8%;
+    --primary: 276, 83%, 55%;
+    --primary-dim: 276, 76%, 40%;
+    --primary-foreground: 260, 48%, 90%;
     --secondary: 264, 31%, 16%;
     --secondary-dim: 262, 34%, 13%;
     --secondary-foreground: 270, 35%, 96%;
@@ -312,6 +312,24 @@
 @media (min-width: 768px) {
   #AppLayout {
     background-attachment: fixed;
+  }
+}
+
+@media (width >= 480px) {
+  #profileAboutModalButton1 {
+    display: none;
+  }
+}
+
+@media (width >= 480px) {
+  #profileAboutModalButton2 {
+    display: flex;
+  }
+}
+
+@media (width >= 64rem /* 1024px */) {
+  #profileAboutModalButton2 {
+    display: none;
   }
 }
 

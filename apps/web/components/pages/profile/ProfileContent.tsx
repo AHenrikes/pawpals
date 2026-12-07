@@ -10,9 +10,11 @@ import {
   GalleryVerticalIcon,
   HeartIcon,
   ImageIcon,
+  ListCollapseIcon,
   Repeat2Icon,
 } from "lucide-react";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
+import { TypographySmall } from "@repo/ui/typography";
 
 const profileNav = [
   { label: "GALLERY", key: "gallery", icon: ImageIcon },
@@ -24,14 +26,14 @@ const profileNav = [
 
 type ContentKey = (typeof profileNav)[number]["key"];
 
-export default function ProfileContent() {
+export default function ProfileContent({ setIsAboutOpen } : Readonly<{ setIsAboutOpen: () => void }>) {
   const [content, setContent] = useState<ContentKey>("gallery");
   const [direction, setDirection] = useState(0);
+  const { motion: motionPreference } = useAppPreferences();
+  const prefersReducedMotion = useReducedMotion();
+  const reduceMotion = motionPreference === "reduced" || prefersReducedMotion;
   const tabId = useId();
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const prefersReducedMotion = useReducedMotion();
-  const { motion: motionPreference } = useAppPreferences();
-  const reduceMotion = motionPreference === "reduced" || prefersReducedMotion;
 
   const handleNavClick = (key: ContentKey) => {
     const oldIndex = profileNav.findIndex((n) => n.key === content);
@@ -80,7 +82,7 @@ export default function ProfileContent() {
         <div
           role="tablist"
           aria-label="Profile content"
-          className="flex min-w-max gap-2 sm:gap-4"
+          className="flex min-w-max justify-between md:justify-start md:gap-2"
         >
           {profileNav.map(({ key, label, icon }, index) => {
             const Icon = icon;
@@ -99,17 +101,28 @@ export default function ProfileContent() {
                 aria-selected={content === key}
                 tabIndex={content === key ? 0 : -1}
                 className={cn(
-                  "relative min-h-11 shrink-0 rounded-sm px-3 text-sm text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-4",
+                  "relative min-h-11 shrink-0 rounded-sm px-3 text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-4",
                   content === key
                     ? "text-text after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-current"
                     : null,
                 )}
               >
                 {Icon && <Icon className="size-5" aria-hidden="true" />}
-                <span className="text-sm">{label}</span>
+                <TypographySmall className="hidden md:block">{label}</TypographySmall>
               </Button>
             );
           })}
+
+          <Button
+            id="profileAboutModalButton2"
+            variant="ghost"
+            onClick={setIsAboutOpen}
+            aria-label="Expand about section"
+            className="hidden h-auto px-3 text-text-muted"
+          >
+            <ListCollapseIcon className="size-5" />
+            <TypographySmall className="hidden md:block">ABOUT</TypographySmall>
+          </Button>
         </div>
       </div>
 
