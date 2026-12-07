@@ -73,7 +73,7 @@ export default function MobileBottomNav() {
     <>
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex min-h-16 items-center justify-around border-t border-foreground/10 bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl md:hidden"
+        className="relative z-40 flex min-h-16 shrink-0 items-center justify-around border-t border-foreground/10 bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl md:hidden"
       >
         <Link
           href="/"

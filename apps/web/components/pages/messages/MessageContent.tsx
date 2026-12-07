@@ -344,40 +344,6 @@ function ConversationView(
         </TypographyP>
       )}
 
-      {requestReceived && (
-        <Card
-          variant="rounded"
-          className="rounded-none border-x-0 border-t-0 border-border bg-secondary/40 px-4 py-3 text-sm"
-          role="status"
-        >
-          <TypographyP className="font-medium">
-            Message request from {selected.display_name}
-          </TypographyP>
-
-          <TypographyP className="text-text-muted">
-            Accept to reply, or decline to remove this conversation.
-          </TypographyP>
-
-          <div className="mt-2 flex gap-2">
-            <Button
-              disabled={props.requestBusy}
-              onClick={() => void props.onRespondToRequest(true)}
-              className="min-h-11 rounded-lg px-4"
-            >
-              Accept
-            </Button>
-            <Button
-              variant="outline"
-              disabled={props.requestBusy}
-              onClick={() => void props.onRespondToRequest(false)}
-              className="min-h-11 rounded-lg px-4"
-            >
-              Decline
-            </Button>
-          </div>
-        </Card>
-      )}
-
       {requestSent && (
         <TypographyP
           className="border-b border-border bg-secondary/40 px-4 py-3 text-sm text-text-muted"
@@ -390,7 +356,7 @@ function ConversationView(
 
       <div
         ref={messageScrollerRef}
-        className="min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-7"
+        className="relative min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-7"
         aria-live="polite"
         onScroll={props.onMessagesScroll}
       >
@@ -408,6 +374,42 @@ function ConversationView(
           </div>
         )}
         <MessageList {...props} />
+
+        {requestReceived && (
+          <Card
+            variant="rounded"
+            className="absolute left-0 bottom-0 space-y-4 px-4 py-3 bg-secondary/40 text-sm rounded-none"
+            role="status"
+          >
+            <TypographyP className="font-medium">
+              Message request from {selected.display_name}
+            </TypographyP>
+
+            <TypographyP className="text-text-muted">
+              Accept to reply, or decline to remove this conversation.
+            </TypographyP>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Button
+                variant={"primary"}
+                disabled={props.requestBusy}
+                onClick={() => void props.onRespondToRequest(true)}
+                className="min-h-11 rounded-lg px-4"
+              >
+                Accept
+              </Button>
+
+              <Button
+                variant="outline"
+                disabled={props.requestBusy}
+                onClick={() => void props.onRespondToRequest(false)}
+                className="min-h-11 rounded-lg px-4"
+              >
+                Decline
+              </Button>
+            </div>
+          </Card>
+        )}
       </div>
 
       {!requestReceived && !requestSent && <MessageComposer {...props} />}
@@ -476,7 +478,7 @@ export default function MessageContent(props: Readonly<MessageContentProps>) {
         selected ? `Conversation with ${selected.display_name}` : "Conversation"
       }
       className={cn(
-        "min-w-0 flex-1 flex-col",
+        "h-svh min-w-0 flex-1 flex-col md:h-auto",
         standalone ? "flex" : "hidden md:flex",
       )}
     >

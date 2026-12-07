@@ -674,10 +674,8 @@ export default function MessagesPage({
         ))}
 
       <main
-        id="main-content"
-        tabIndex={-1}
         className={cn(
-          "flex h-svh min-h-0 min-w-0 flex-1 overflow-hidden border-foreground/10 bg-background md:h-[calc(100dvh-4rem)]",
+          "flex h-full min-h-0 min-w-0 flex-1 overflow-hidden border-foreground/10 bg-background md:h-[calc(100dvh-4rem)]",
         )}
         aria-label="Messages"
       >
@@ -732,6 +730,7 @@ export default function MessagesPage({
           messageScrollerRef={messageScroller}
         />
       </main>
+
       <NewMessageDialog
         open={newMessageOpen}
         onOpenChange={setNewMessageOpen}

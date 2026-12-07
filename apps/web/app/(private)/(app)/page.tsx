@@ -18,7 +18,7 @@ export default function Dashboard() {
   const { currentFursona } = useUser();
 
   return (
-    <main className="container flex min-h-[calc(100svh-4rem)] max-w-6xl items-center py-10 sm:py-16">
+    <main className="container flex min-h-full max-w-6xl items-center py-10 sm:py-16 md:min-h-[calc(100dvh-4rem)]">
       <Card
         variant="rounded"
         className="glass-panel relative w-full overflow-hidden rounded-4xl p-6 sm:p-10 lg:p-14"

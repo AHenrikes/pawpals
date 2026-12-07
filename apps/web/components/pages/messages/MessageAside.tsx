@@ -306,7 +306,7 @@ export default function MessageAside({
         standalone ? "hidden" : "flex w-full",
       )}
     >
-      <div className="flex items-center gap-2 border-b border-foreground/10 px-4 pb-3 pt-4">
+      <div className="hidden md:flex items-center gap-2 border-b border-foreground/10 px-4 pb-3 pt-4">
         <SearchField query={query} setQuery={setQuery} />
 
         <Button
@@ -319,6 +319,18 @@ export default function MessageAside({
           <SquarePen aria-hidden="true" />
         </Button>
       </div>
+
+      {/* mobile chat button */}
+      <Button
+        size="icon"
+        variant="primary"
+        onClick={onNewMessage}
+        aria-label="New message"
+        title="New message"
+        className="absolute bottom-20 right-4 p-6 rounded-full md:hidden"
+      >
+        <SquarePen aria-hidden="true" />
+      </Button>
 
       <ChatListState
         loading={loading}

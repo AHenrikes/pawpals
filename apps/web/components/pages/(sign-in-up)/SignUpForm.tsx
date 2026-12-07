@@ -172,7 +172,7 @@ export default function SignUpForm({
                       required
                     />
 
-                    <InputGroupAddon align="inline-end">
+                    <InputGroupAddon align="inline-end" className="p-0">
                       <InputGroupButton
                         variant="ghost"
                         aria-label={
@@ -181,7 +181,11 @@ export default function SignUpForm({
                         onClick={() => setShowPassword((visible) => !visible)}
                         className="text-text-muted hover:text-text"
                       >
-                        {showPassword ? <EyeIcon /> : <EyeOffIcon />}
+                        {showPassword ? (
+                          <EyeIcon aria-hidden="true" />
+                        ) : (
+                          <EyeOffIcon aria-hidden="true" />
+                        )}
                       </InputGroupButton>
                     </InputGroupAddon>
                   </InputGroup>

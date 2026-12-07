@@ -11,7 +11,7 @@ export default function Settings() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex h-dvh flex-col overflow-hidden bg-background pt-16 md:flex-row"
+        className="flex h-full flex-col overflow-hidden bg-background pt-16 md:h-dvh md:flex-row"
       >
         <SettingsPage mobileNavigation />
       </main>

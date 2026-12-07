@@ -338,7 +338,12 @@
 
 #AppLayout {
   background: var(--gradient-background);
-  min-height: 100dvh;
+}
+
+@media (width >= 48rem) {
+  #AppLayout {
+    min-height: 100dvh;
+  }
 }
 
 @media (width >= 480px) {

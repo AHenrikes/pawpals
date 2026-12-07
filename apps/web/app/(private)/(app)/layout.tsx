@@ -11,10 +11,10 @@ export default function AppLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <HeaderSearchProvider>
-      <SidebarProvider id="AppLayout" className="flex flex-col">
+      <SidebarProvider id="AppLayout" className="flex h-[calc(100svh-4rem)] min-h-0 flex-col md:h-auto">
         <Header />
 
-        <SidebarInset>
+        <SidebarInset className="min-h-0 min-w-0">
           <MainNav />
           {children}
         </SidebarInset>

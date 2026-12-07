@@ -55,11 +55,11 @@ export default async function ConnectionsPage({
       : "followers";
 
   return showPage ? (
-    <div className="min-h-svh bg-background text-text">
+    <div className="h-full bg-background text-text md:h-auto md:min-h-dvh">
       <ReturnHeader />
 
-      <div className="mx-auto flex min-h-svh max-w-3xl flex-col pt-16 md:px-4 md:py-24">
-        <div className="flex min-h-[calc(100svh-4rem)] flex-col border-border/50 bg-background md:min-h-[70vh] md:rounded-xl md:border">
+      <div className="mx-auto flex min-h-full max-w-3xl flex-col pt-16 md:min-h-dvh md:px-4 md:py-24">
+        <div className="flex flex-1 flex-col border-border/50 bg-background md:min-h-[70dvh] md:rounded-xl md:border">
           <ProfileConnections
             key={`${profile.id}:${initialTab}`}
             id={profile.id}
