@@ -141,10 +141,10 @@
     --secondary-foreground: 258, 22%, 20%;
     --accent: 270, 50%, 93%;
     --accent-foreground: 270, 65%, 34%;
-    --surface: 0, 0%, 100%;
-    --surface-low: 250, 16%, 96%;
-    --surface-container-low: 250, 16%, 94%;
-    --surface-container-highest: 250, 16%, 91%;
+    --surface: 250, 16%, 90%;
+    --surface-low: 250, 16%, 85%;
+    --surface-container-low: 250, 16%, 80%;
+    --surface-container-highest: 250, 16%, 75%;
     --popover: 0, 0%, 100%;
     --popover-foreground: var(--foreground);
     --card: 0, 0%, 100%;
@@ -152,16 +152,16 @@
     --muted: 250, 14%, 92%;
     --muted-foreground: 258, 10%, 36%;
     --destructive: 356, 72%, 36%;
-    --input: 250, 10%, 61%;
+    --input: var(--secondary-dim);
     --border: 250, 12%, 76%;
     --ring: 272, 79%, 45%;
 
     --headline: var(--foreground);
     --text: var(--foreground);
-    --text-primary: var(--primary);
+    --text-primary: 270, 65%, 38%;
     --text-secondary: 258, 12%, 32%;
     --text-destructive: var(--destructive);
-    --text-muted: 258, 10%, 36%;
+    --text-muted: 258, 10%, 30%;
 
     --font-display: "Manrope", "Segoe UI", sans-serif;
     --font-body: "Be Vietnam Pro", "Segoe UI", sans-serif;
@@ -204,7 +204,7 @@
     --popover-foreground: var(--foreground);
     --muted: 264, 18%, 23%;
     --muted-foreground: 267, 13%, 67%;
-    --input: 264, 18%, 26%;
+    --input: var(--secondary-dim);
     --border: 266, 20%, 30%;
     --ring: 276, 83%, 75%;
 

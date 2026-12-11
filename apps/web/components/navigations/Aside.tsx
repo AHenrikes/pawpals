@@ -105,7 +105,7 @@ export default function MainNav() {
   LockScreen((isMobile && openMobile) || isCreateFursonaOpen);
 
   return (
-    <Sidebar collapsible="icon" className="group/sidebar shrink-0">
+    <Sidebar collapsible="icon" className="group/sidebar shrink-0 border-none">
       <SidebarGroup>
         {mainNavItems.map(({ href, label, Icon }) => {
           const isActive = pathname === href;

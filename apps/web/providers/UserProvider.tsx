@@ -11,7 +11,10 @@ import React, {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/api-client";
-import { clearSearchHistory } from "@/lib/helpers/safeStorage";
+import {
+  clearConversationNotes,
+  clearSearchHistory,
+} from "@/lib/helpers/safeStorage";
 import { toError } from "@/lib/helpers/error-utils";
 import { useSupabaseClient } from "@/hooks/useSupabaseClient";
 import { AUTH_ROUTES } from "@/lib/constants/auth";
@@ -64,6 +67,7 @@ export function UserProvider({
   const clearAuthState = useCallback(() => {
     refreshIdRef.current += 1;
     clearSearchHistory(historyAccountId.current);
+    clearConversationNotes();
     historyAccountId.current = null;
     api.setActingFursona(null);
     queryClient.clear();

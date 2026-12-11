@@ -3,7 +3,24 @@ import type { NextConfig } from "next";
 const devImageHost = process.env.NEXT_PUBLIC_DEV_IMAGE_HOST;
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: [`${devImageHost}`],
+  allowedDevOrigins: devImageHost ? [devImageHost] : [],
+
+  headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+          },
+        ],
+      },
+    ];
+  },
 
   devIndicators: {
     position: "bottom-right",

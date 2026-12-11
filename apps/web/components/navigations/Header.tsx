@@ -26,7 +26,7 @@ export default function Header() {
     <div className="sticky top-0 w-full h-16 shrink-0 z-50">
       <header
         className={cn(
-          "absolute inset-0 w-full border-b border-b-white/10 bg-background transition-colors md:shadow-lg md:shadow-black/5",
+          "absolute inset-0 w-full bg-background transition-colors",
           !searchOpen && "md:bg-background/65 md:backdrop-blur-2xl",
         )}
       >

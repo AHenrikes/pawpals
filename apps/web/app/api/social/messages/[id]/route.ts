@@ -9,6 +9,35 @@ const isUuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
+export const DELETE = withUser(
+  async ({ supabase, account }, request: NextRequest, context: Context) => {
+    const actor =
+      request.headers.get("x-acting-fursona-id") ?? account.default_fursona_id;
+    const { id } = await context.params;
+    const groupId = id.startsWith("g_") ? id.slice(2) : null;
+    if (!isUuid(actor) || !(isUuid(id) || isUuid(groupId)))
+      return badRequest("Invalid conversation.");
+    const { data, error } = await supabase
+      .schema("social")
+      .rpc("clear_message_history", {
+        p_actor: actor,
+        p_id: groupId ?? id,
+        p_group: Boolean(groupId),
+      });
+    if (error?.code === "42501") return badRequest("Conversation unavailable.");
+    if (error?.code === "PGRST202" || error?.code === "42883")
+      return NextResponse.json(
+        {
+          error:
+            "Clear chat requires the latest database update. Your messages have not been changed.",
+        },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    if (error) return serverError("Could not clear conversation history.");
+    return okNoStore(data);
+  },
+);
+
 export const GET = withUser(
   async ({ supabase, account }, request: NextRequest, context: Context) => {
     const actor =

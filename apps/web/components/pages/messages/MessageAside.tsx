@@ -1,10 +1,9 @@
-import { MessageCircle, Search, SquarePen, UsersRound, X } from "lucide-react";
+import { MessageCircle, Search, SquarePen, UsersRound } from "lucide-react";
 import { useMessagePresence } from "@/providers/MessagePresenceProvider";
 import { cn } from "@repo/ui/lib/utils";
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupButton,
   InputGroupInput,
 } from "@repo/ui/input-group";
 import { Button } from "@repo/ui/button";
@@ -44,30 +43,18 @@ function SearchField({
   setQuery: (query: string) => void;
 }>) {
   return (
-    <InputGroup className="hidden border-border rounded-full md:flex">
+    <InputGroup className="hidden h-10 border-none rounded-base overflow-hidden md:flex">
       <InputGroupAddon>
         <Search />
       </InputGroupAddon>
 
       <InputGroupInput
-        aria-label="Search chats and messages"
         value={query}
+        aria-label="Start or find conversations"
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search chats and messages"
-        className="backdrop-blur-none"
+        placeholder="Start or find conversations"
+        className="h-full"
       />
-
-      <InputGroupAddon align={"inline-end"}>
-        {query && (
-          <InputGroupButton
-            aria-label="Clear search"
-            onClick={() => setQuery("")}
-            className="bg-transparent text-text-muted hover:bg-transparent hover:text-text"
-          >
-            <X />
-          </InputGroupButton>
-        )}
-      </InputGroupAddon>
     </InputGroup>
   );
 }
@@ -116,14 +103,24 @@ function ConversationItem({
   const group = item.id.startsWith("g_");
   const presence = useMessagePresence(item.peer_id);
 
+  let presenceStatus = null;
+  presenceStatus = presence === "online" ? "Online" : "Offline";
+
+  let requestPrefix = null;
+  if (item.request_state === "received") {
+    requestPrefix = "Message request · ";
+  } else if (item.request_state === "sent") {
+    requestPrefix = "Request sent · ";
+  }
+
   return (
     <Button
       variant="ghost"
       aria-current={selectedId === item.id ? "true" : undefined}
       onClick={() => selectConversation(item.id)}
       className={cn(
-        "min-h-17 w-full gap-3 rounded-none px-4 py-3 text-left active:not-aria-[haspopup]:translate-y-0",
-        selectedId === item.id && "bg-primary/10",
+        "min-h-17 w-full gap-3 rounded-md px-4 py-3 text-left active:not-aria-[haspopup]:translate-y-0",
+        selectedId === item.id && "bg-secondary-dim hover:bg-secondary-dim",
       )}
     >
       <div className="relative shrink-0">
@@ -153,28 +150,18 @@ function ConversationItem({
 
           {!group && (
             <span className="sr-only">
-              {presence === "unknown"
-                ? "Status unavailable"
-                : presence === "online"
-                  ? "Online"
-                  : "Offline"}
+              {presenceStatus}
             </span>
           )}
 
-          <TypographyXSmall
-            className={item.unread_count ? "text-primary" : "text-text-muted"}
-          >
-            {item.last_message ? listTime(item.last_message_at) : ""}
+          <TypographyXSmall className="text-text-muted">
+            {item.last_message ? listTime(item.last_message_at) : null}
           </TypographyXSmall>
         </div>
 
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <TypographySmall>
-            {item.request_state === "received"
-              ? "Message request · "
-              : item.request_state === "sent"
-                ? "Request sent · "
-                : ""}
+        <div className="flex items-center justify-between gap-2">
+          <TypographySmall className="truncate">
+            {requestPrefix}
 
             {item.last_message ??
               (group
@@ -205,7 +192,7 @@ function ConversationList({
   listTime: (date: string) => string;
 }>) {
   return (
-    <ul className="m-0 list-none p-0">
+    <ul className="m-0 list-none p-2">
       {visible.map((item) => (
         <li key={item.id}>
           <ConversationItem
@@ -302,22 +289,12 @@ export default function MessageAside({
     <section
       aria-label="Chats"
       className={cn(
-        "min-w-0 flex-col border-r border-foreground/10 bg-background md:w-85 md:shrink-0 xl:w-97.5",
+        "min-w-0 flex-col border-r border-border/40 bg-background md:w-85 md:shrink-0 xl:w-97.5",
         standalone ? "hidden" : "flex w-full",
       )}
     >
-      <div className="hidden md:flex items-center gap-2 border-b border-foreground/10 px-4 pb-3 pt-4">
+      <div className="hidden md:flex items-center h-13 px-1 gap-2 border-b border-border/60">
         <SearchField query={query} setQuery={setQuery} />
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={onNewMessage}
-          aria-label="New message"
-          title="New message"
-        >
-          <SquarePen aria-hidden="true" />
-        </Button>
       </div>
 
       {/* mobile chat button */}

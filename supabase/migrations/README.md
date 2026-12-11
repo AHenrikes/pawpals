@@ -133,6 +133,33 @@ not a database reset or an automatic production deployment.
   per-process derivative cache. Storage authorization precedes cache lookup.
   Original downloads retain their original format.
 
+## Media search hardening (2026-12-10)
+
+Apply [20261210010002_media_search_rate_limit.sql](./20261210010002_media_search_rate_limit.sql)
+before deploying the matching web routes. Both GIF and sticker searches require
+its `public.check_media_search_rate_limit()` RPC for a shared limit. During rollout,
+a missing RPC uses a bounded per-process fallback rather than breaking media search.
+Other database errors still fail closed. The fallback is not a distributed limiter.
+The shared limit is 60 searches per authenticated user per minute across personas
+and application instances. The private counter is deleted with the auth user.
+
+The web routes validate pages (1–100), bound upstream requests to eight seconds,
+prefer small previews, and omit upstream errors from logs because they may
+contain the API key. Run [the rate-limit test](../tests/media_search_rate_limit.sql)
+with the existing database test suite before deploying.
+
+## Clear chat history (2026-12-10)
+
+Apply [20261210010003_clear_message_history.sql](./20261210010003_clear_message_history.sql)
+to enable **Clear chat for me**. It stores a visibility cutoff per persona and
+conversation, not a global deletion. Paginated and legacy readers, previews, and
+unread counts exclude cleared messages; other participants retain their history.
+New messages remain visible. Missing RPCs return an actionable HTTP 503 rather
+than claiming that history was cleared.
+
+Run [clear-message-history tests](../tests/clear_message_history.sql) with the
+database suite before deploying. No live database is modified by web builds.
+
 ## Required tests before production
 
 - concurrent fifth-fursona creation

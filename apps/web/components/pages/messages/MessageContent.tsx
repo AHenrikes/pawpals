@@ -1,7 +1,11 @@
 import { FursonaTypes } from "@/types/fursona";
-import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/popover";
-import { Check, MessageCircle, Send, Smile } from "lucide-react";
-import { Dispatch, RefObject, SetStateAction, UIEvent, useState } from "react";
+import {
+  ArrowBigUpDashIcon,
+  Check,
+  MessageCircle,
+  PlusIcon,
+} from "lucide-react";
+import { useEffect, Dispatch, RefObject, SetStateAction, UIEvent } from "react";
 import { cn } from "@repo/ui/lib/utils";
 import {
   TypographyH2,
@@ -19,6 +23,19 @@ import {
 import Link from "next/link";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
+import { toast } from "@repo/ui/sonner";
+import {
+  AnimatedEmoji,
+  emojiTokenPattern,
+  getMessageBodyInfo,
+} from "./media-picker/EmojiProvider";
+import { useAppPreferences } from "@/providers/AppPreferencesProvider";
+import { useMessagePresence } from "@/providers/MessagePresenceProvider";
+import MessageActionsMenu from "./MessageActionsMenu";
+import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
+import MediaPicker from "./media-picker/MediaPicker";
+
+const klipyMediaPattern = /^https:\/\/static\d*\.klipy\.com\//i;
 
 type MessageContentProps = {
   selected?: Conversation;
@@ -32,6 +49,7 @@ type MessageContentProps = {
   time: (date: string) => string;
   chatError: string;
   sendMessage: () => Promise<void>;
+  sendMedia: (mediaUrl: string) => Promise<void>;
   draft: string;
   sending: boolean;
   setDraft: Dispatch<SetStateAction<string>>;
@@ -45,6 +63,9 @@ type MessageContentProps = {
   olderLoading: boolean;
   loadOlderMessages: () => Promise<void>;
   messageScrollerRef: RefObject<HTMLDivElement | null>;
+  onCloseChat: () => void;
+  onClearChat: () => Promise<void>;
+  onOpenInfo: () => void;
 };
 
 type MessageListProps = Pick<
@@ -57,32 +78,64 @@ type MessageListProps = Pick<
   | "time"
 > & { selected: Conversation };
 
-const emoji = [
-  "😀",
-  "😂",
-  "🥰",
-  "😍",
-  "😊",
-  "😎",
-  "🥺",
-  "😭",
-  "😴",
-  "🤔",
-  "👋",
-  "👍",
-  "❤️",
-  "🔥",
-  "🎉",
-  "🐾",
-  "✨",
-  "💜",
-  "🌈",
-  "👀",
-  "🙏",
-  "💯",
-  "😸",
-  "🐶",
-];
+function MessageBody({ body }: Readonly<{ body: string }>) {
+  const { reduceMotion } = useAppPreferences();
+  if (klipyMediaPattern.test(body.trim())) {
+    if (reduceMotion)
+      return (
+        <a
+          href={body.trim()}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          Open shared GIF or sticker (animated)
+        </a>
+      );
+    return (
+      <span className="block overflow-hidden rounded-xl">
+        <img
+          src={body.trim()}
+          width={256}
+          height={256}
+          loading="lazy"
+          decoding="async"
+          alt="Shared sticker or GIF"
+          className="aspect-square w-64 max-w-full object-contain"
+        />
+      </span>
+    );
+  }
+
+  const { parts, emojiCount, emojiOnly } = getMessageBodyInfo(body);
+  let emojiSize = "size-9 text-3xl";
+  if (emojiCount === 1) emojiSize = "size-20 text-7xl";
+  else if (emojiCount === 2) emojiSize = "size-14 text-5xl";
+  const emojiClassName = emojiOnly ? emojiSize : "size-5 text-xl";
+
+  return (
+    <span
+      className={cn(
+        "whitespace-pre-wrap wrap-break-word leading-relaxed",
+        emojiOnly && "flex flex-wrap items-center gap-1",
+      )}
+    >
+      {parts.map((part, index) => {
+        if (emojiTokenPattern.test(part)) {
+          return (
+            <AnimatedEmoji
+              key={`${part}-${index}`}
+              value={part}
+              className={emojiClassName}
+            />
+          );
+        }
+
+        return <span key={`${part}-${index}`}>{part}</span>;
+      })}
+    </span>
+  );
+}
 
 function MessageRow({
   message,
@@ -101,6 +154,16 @@ function MessageRow({
   day: MessageContentProps["day"];
   time: MessageContentProps["time"];
 }>) {
+  const { emojiOnly } = getMessageBodyInfo(message.body);
+  const mediaOnly = klipyMediaPattern.test(message.body.trim());
+  let messageTone =
+    "rounded-bl-md border border-foreground/5 bg-background text-text";
+
+  if (emojiOnly || mediaOnly) {
+    messageTone = "border-0 bg-transparent p-0 shadow-none";
+  } else if (mine) {
+    messageTone = "rounded-br-md bg-primary text-primary-foreground";
+  }
   const newDay =
     !previous ||
     new Date(previous.created_at).toDateString() !==
@@ -120,13 +183,11 @@ function MessageRow({
         <div
           className={cn(
             "max-w-[85%] rounded-[18px] px-3.5 py-2 shadow-sm sm:max-w-[75%]",
-            mine
-              ? "rounded-br-md bg-primary text-primary-foreground"
-              : "rounded-bl-md border border-foreground/5 bg-background text-text",
+            messageTone,
           )}
         >
-          <TypographySmall className="text-inherit whitespace-pre-wrap wrap-break-word leading-relaxed">
-            {message.body}
+          <TypographySmall className="text-inherit">
+            <MessageBody body={message.body} />
           </TypographySmall>
 
           <span
@@ -204,74 +265,50 @@ function MessageList({
 }
 
 function MessageComposer({
-  chatError,
   sendMessage,
+  sendMedia,
   draft,
-  sending,
   setDraft,
   draftRef,
+  sending,
 }: Readonly<
   Pick<
     MessageContentProps,
-    "chatError" | "sendMessage" | "draft" | "sending" | "setDraft" | "draftRef"
+    | "chatError"
+    | "sendMessage"
+    | "sendMedia"
+    | "draft"
+    | "sending"
+    | "setDraft"
+    | "draftRef"
   >
 >) {
-  const [emojiOpen, setEmojiOpen] = useState(false);
-
   return (
-    <div className="shrink-0 border-t border-foreground/10 p-2">
-      {chatError && (
-        <TypographySmall
-          role="alert"
-          className="mx-auto mb-2 max-w-3xl text-destructive"
-        >
-          {chatError}
-        </TypographySmall>
-      )}
-
+    <div className="shrink-0 p-2">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void sendMessage();
         }}
-        className="mx-auto flex max-w-3xl gap-2"
+        className="mx-auto flex gap-2"
       >
         <label htmlFor="message-draft" className="sr-only">
           Message
         </label>
 
-        <InputGroup className="flex min-w-0 p-1 px-2 rounded-full">
+        <InputGroup className="flex min-w-0 gap-2 px-2 py-1 border-none rounded">
           <InputGroupAddon>
-            <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
-              <PopoverTrigger
-                aria-label="Choose emoji"
-                className="hover:text-text"
-              >
-                <Smile />
-              </PopoverTrigger>
-
-              <PopoverContent
-                side="top"
-                align="start"
-                className="grid grid-cols-6 gap-1 p-2 mb-4"
-              >
-                {emoji.map((value) => (
-                  <Button
-                    key={value}
-                    variant={"ghost"}
-                    aria-label={`Insert ${value}`}
-                    onClick={() => {
-                      setDraft((text) => text + value);
-                      setEmojiOpen(false);
-                      draftRef.current?.focus();
-                    }}
-                    className="rounded-full p-2 text-2xl hover:bg-secondary"
-                  >
-                    {value}
-                  </Button>
-                ))}
-              </PopoverContent>
-            </Popover>
+            <Button
+              type="button"
+              size={"icon"}
+              variant={"ghost"}
+              aria-label="Add files/content"
+              disabled
+              title="File attachments are not available yet"
+              className="size-11 shrink-0"
+            >
+              <PlusIcon />
+            </Button>
           </InputGroupAddon>
 
           <InputGroupTextarea
@@ -297,14 +334,34 @@ function MessageComposer({
             className="max-h-36 min-h-10"
           />
 
-          <Button
-            size={"icon-lg"}
-            aria-label="Send message"
-            disabled={!draft.trim() || sending}
-            className="w-fit h-fit p-2 bg-transparent text-text rounded-full"
-          >
-            <Send />
-          </Button>
+          <div className="flex gap-0">
+            <InputGroupAddon align={"inline-end"}>
+              <MediaPicker
+                onSelect={(selection) => {
+                  if (selection.kind === "emoji") {
+                    setDraft((text) => text + selection.value);
+                    draftRef.current?.focus();
+                    return;
+                  }
+
+                  void sendMedia(selection.value);
+                }}
+              />
+            </InputGroupAddon>
+
+            <InputGroupAddon align={"inline-end"}>
+              <Button
+                type="submit"
+                disabled={sending || !draft.trim()}
+                size={"icon"}
+                variant={"primary"}
+                aria-label="Send message"
+                className="size-11 shrink-0"
+              >
+                <ArrowBigUpDashIcon />
+              </Button>
+            </InputGroupAddon>
+          </div>
         </InputGroup>
       </form>
 
@@ -319,30 +376,70 @@ function ConversationView(
   props: MessageContentProps & { selected: Conversation },
 ) {
   const { selected, messageScrollerRef } = props;
+  const presence = useMessagePresence(selected.peer_id);
   const requestReceived = selected.request_state === "received";
   const requestSent =
     selected.request_state === "sent" && Boolean(selected.last_message);
+
   return (
     <>
-      {selected.id.startsWith("g_") && !props.standalone && (
-        <header className="border-b border-border px-4 py-3">
-          <TypographyH2 className="text-base">
-            {selected.display_name}
-          </TypographyH2>
-          <TypographyXSmall className="text-text-muted">
-            {selected.member_count ?? 0} members
-          </TypographyXSmall>
+      {/* {!props.standalone && selected.id.startsWith("g_") && (
+        <header className="flex items-center justify-between h-13 shrink-0 px-1 border-b border-border/60">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={props.onOpenInfo}
+            className="min-w-0 flex-col w-full h-auto min-h-16 items-start gap-1 whitespace-normal hover:bg-transparent"
+          >
+            <span className="font-bold wrap-anywhere">
+              {selected.display_name}
+            </span>
+
+            <TypographyXSmall className="text-text-muted">
+              {selected.member_count ?? 0} members
+            </TypographyXSmall>
+          </Button>
+
+          <MessageActionsMenu
+            username={selected.username}
+            onClose={props.onCloseChat}
+            onClear={props.onClearChat}
+          />
         </header>
       )}
 
-      {props.chatError && (requestReceived || requestSent) && (
-        <TypographyP
-          role="alert"
-          className="px-4 py-2 text-sm text-destructive"
-        >
-          {props.chatError}
-        </TypographyP>
-      )}
+      {!props.standalone && !selected.id.startsWith("g_") && (
+        <header className="flex items-center justify-between h-13 shrink-0 px-1 border-b border-border/60">
+          <Button
+            aria-label="Open profile"
+            variant={"ghost"}
+            onClick={props.onOpenInfo}
+            className="flex w-full h-full justify-start items-center gap-2 hover:bg-transparent"
+          >
+            <FursonaAvatar
+              size={"sm"}
+              name={selected.display_name}
+              src={selected.avatar_url}
+            />
+
+            <span className="flex flex-col min-w-0 text-start">
+              <span className="block truncate leading-4">
+                {selected.display_name}
+              </span>
+ 
+              <TypographyXSmall className="text-text-muted">
+                {presence === "online" ? "Online" : "Status unavailable"}
+              </TypographyXSmall>
+            </span>
+          </Button>
+
+          <MessageActionsMenu
+            username={selected.username}
+            onClose={props.onCloseChat}
+            onClear={props.onClearChat}
+          />
+        </header>
+      )} */}
 
       {requestSent && (
         <TypographyP
@@ -356,9 +453,9 @@ function ConversationView(
 
       <div
         ref={messageScrollerRef}
-        className="relative min-h-0 flex-1 overflow-y-auto px-2 py-5 sm:px-7"
         aria-live="polite"
         onScroll={props.onMessagesScroll}
+        className="relative min-h-0 flex-1 px-2 pb-4 pt-4 overflow-y-auto overscroll-contain"
       >
         {props.hasOlderMessages && (
           <div className="text-center pt-12 md:pt-0">
@@ -373,6 +470,7 @@ function ConversationView(
             </Button>
           </div>
         )}
+
         <MessageList {...props} />
 
         {requestReceived && (
@@ -471,6 +569,9 @@ function EmptyConversation({
 
 export default function MessageContent(props: Readonly<MessageContentProps>) {
   const { selected, standalone } = props;
+  useEffect(() => {
+    if (props.chatError) toast.error(props.chatError);
+  }, [props.chatError]);
 
   return (
     <section
@@ -478,7 +579,7 @@ export default function MessageContent(props: Readonly<MessageContentProps>) {
         selected ? `Conversation with ${selected.display_name}` : "Conversation"
       }
       className={cn(
-        "h-svh min-w-0 flex-1 flex-col md:h-auto",
+        "min-h-0 min-w-0 flex-1 flex-col",
         standalone ? "flex" : "hidden md:flex",
       )}
     >

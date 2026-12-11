@@ -4,11 +4,11 @@ import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { Button } from "@repo/ui/button";
 import {
   ArrowLeftIcon,
-  EllipsisVerticalIcon,
   ImageIcon,
   LinkIcon,
   MicIcon,
   PhoneIcon,
+  InfoIcon,
 } from "lucide-react";
 import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 import { useReturnHeader } from "../../navigations/ReturnHeaderProvider";
@@ -34,6 +34,7 @@ import Link from "next/link";
 import Image from "next/image";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import useAchievement from "@/hooks/useAchievement";
+import MessageActionsMenu from "./MessageActionsMenu";
 
 export type MessagedPeer = {
   id: string;
@@ -56,10 +57,16 @@ export default function MessageHeader({
   backHref,
   peer,
   messages = [],
+  onCloseChat,
+  onClearChat,
+  onOpenInfo,
 }: Readonly<{
   backHref?: string;
   peer: MessagedPeer | null;
   messages?: readonly { body: string }[];
+  onCloseChat?: () => void;
+  onClearChat?: () => Promise<void>;
+  onOpenInfo?: () => void;
 }>) {
   const { reduceMotion } = useAppPreferences();
   const { back, navigate } = usePageTransition();
@@ -98,6 +105,9 @@ export default function MessageHeader({
 
   const bannerUrl = displayProfile.banner_url ?? peer.bannerUrl;
   const featuredAchievements = displayProfile.featured_achievements ?? [];
+  let presenceLabel = "Offline";
+  if (presence === "unknown") presenceLabel = "Status unavailable";
+  if (presence === "online") presenceLabel = "Online";
   const linkCount = new Set(
     messages.flatMap((message) => message.body.match(linkPattern) ?? []),
   ).size;
@@ -179,16 +189,23 @@ export default function MessageHeader({
               </TypographyXSmall>
 
               <TypographyXSmall className="text-text-muted">
-                {presence === "unknown"
-                  ? "Status unavailable"
-                  : presence === "online"
-                    ? "Online"
-                    : "Offline"}
+                {presenceLabel}
               </TypographyXSmall>
             </span>
           </DrawerTrigger>
 
           <div className="flex items-center min-h-11 shrink-0 gap-1 rounded-full border border-border/60 bg-background">
+            {onOpenInfo && (
+              <Button
+                type="button"
+                size="icon-lg"
+                variant="ghost"
+                onClick={onOpenInfo}
+                aria-label="Open conversation details"
+              >
+                <InfoIcon aria-hidden="true" />
+              </Button>
+            )}
             <motion.button
               initial={reduceMotion ? false : { opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -201,17 +218,11 @@ export default function MessageHeader({
               <PhoneIcon aria-hidden="true" />
             </motion.button>
 
-            <motion.button
-              initial={reduceMotion ? false : { opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", duration: 0.35, ease: "easeOut" }}
-              aria-label="Open chat information"
-              disabled
-              title="Additional chat actions are not available yet"
-              className="flex size-11 items-center justify-center text-text-muted disabled:opacity-50"
-            >
-              <EllipsisVerticalIcon aria-hidden="true" />
-            </motion.button>
+            <MessageActionsMenu
+              username={peer.username}
+              onClose={onCloseChat ?? (() => navigate("/messages"))}
+              onClear={onClearChat}
+            />
           </div>
         </div>
       </header>
