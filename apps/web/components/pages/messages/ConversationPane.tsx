@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, type UIEvent } from "react";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
@@ -60,6 +61,7 @@ function ConversationView({
   setDraft,
 }: Omit<ConversationPaneProps, "chatError"> & { selected: Conversation }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
   const newest = messages.at(-1);
   const ownId = currentFursona?.id;
   const previousNewest = useRef<typeof newest>(undefined);
@@ -85,7 +87,7 @@ function ConversationView({
     (selected.request_has_message ?? Boolean(selected.last_message));
 
   return (
-    <>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <MessageHeader
         key={selected.id}
         selected={selected}
@@ -96,119 +98,133 @@ function ConversationView({
         onOpenInfo={() => setInfoOpen(true)}
       />
 
-      {requestSent && (
-        <TypographyP
-          className="border-b border-border bg-secondary/40 px-4 py-3 text-sm text-text-muted"
-          role="status"
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <motion.div
+          layout={reducedMotion ? false : "size"}
+          transition={
+            reducedMotion
+              ? { duration: 0 }
+              : { layout: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }
+          }
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          Request sent. You can message again after {selected.display_name}{" "}
-          accepts.
-        </TypographyP>
-      )}
-
-      <section
-        ref={setMessageScroller}
-        onScroll={onMessagesScroll}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]"
-        aria-label="Message history"
-      >
-        {hasOlderMessages && (
-          <div className="p-3 text-center">
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={olderLoading}
-              onClick={() =>
-                void loadOlderMessages().catch((error: unknown) =>
-                  toast.error(getErrorMessage(error)),
-                )
-              }
+          {requestSent && (
+            <TypographyP
+              className="border-b border-border bg-secondary/40 px-4 py-3 text-sm text-text-muted"
+              role="status"
             >
-              {olderLoading ? "Loading older messages…" : "Load older messages"}
-            </Button>
-          </div>
-        )}
+              Request sent. You can message again after {selected.display_name}{" "}
+              accepts.
+            </TypographyP>
+          )}
 
-        <MessageList
+          <section
+            ref={setMessageScroller}
+            onScroll={onMessagesScroll}
+            className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
+            aria-label="Message history"
+          >
+            {hasOlderMessages && (
+              <div className="p-3 text-center">
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={olderLoading}
+                  onClick={() =>
+                    void loadOlderMessages().catch((error: unknown) =>
+                      toast.error(getErrorMessage(error)),
+                    )
+                  }
+                >
+                  {olderLoading
+                    ? "Loading older messages…"
+                    : "Load older messages"}
+                </Button>
+              </div>
+            )}
+
+            <MessageList
+              selected={selected}
+              messages={messages}
+              messagesLoading={messagesLoading}
+              currentFursona={currentFursona}
+              day={day}
+              time={time}
+            />
+          </section>
+
+          {requestReceived && (
+            <Card
+              variant="rounded"
+              className="shrink-0 space-y-4 rounded-none bg-secondary/40 px-4 py-3 text-sm"
+            >
+              <TypographyP className="font-medium">
+                Message request from {selected.display_name}
+              </TypographyP>
+
+              <TypographyP className="text-text-muted">
+                Accept to reply, or decline to remove this conversation.
+              </TypographyP>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Button
+                  variant={"primary"}
+                  disabled={requestBusy}
+                  onClick={() => void onRespondToRequest(true)}
+                  className="min-h-11 rounded-lg px-4"
+                >
+                  Accept
+                </Button>
+
+                <Button
+                  variant="outline"
+                  disabled={requestBusy}
+                  onClick={() => void onRespondToRequest(false)}
+                  className="min-h-11 rounded-lg px-4"
+                >
+                  Decline
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          <output className="sr-only">{announcement}</output>
+
+          {selected.can_message === false && (
+            <output className="shrink-0 p-4 text-sm text-text-muted">
+              {selected.blocked_by_me
+                ? "You blocked messages from this account."
+                : "Sending messages is unavailable."}
+            </output>
+          )}
+
+          {selected.can_message !== false &&
+            !requestReceived &&
+            !requestSent && (
+              <MessageInput
+                sendMessage={sendMessage}
+                sendMedia={sendMedia}
+                draft={draft}
+                sending={sending}
+                setDraft={setDraft}
+              />
+            )}
+        </motion.div>
+
+        <MessageInfoAside
           selected={selected}
           messages={messages}
-          messagesLoading={messagesLoading}
-          currentFursona={currentFursona}
-          day={day}
-          time={time}
+          open={infoOpen}
+          container={container}
+          onClose={() => setInfoOpen(false)}
+          onLeaveGroup={() => {
+            onCloseChat();
+            void loadConversation();
+          }}
+          onGroupUpdated={() => void loadConversation()}
         />
-      </section>
-
-      {requestReceived && (
-        <Card
-          variant="rounded"
-          className="shrink-0 space-y-4 rounded-none bg-secondary/40 px-4 py-3 text-sm"
-        >
-          <TypographyP className="font-medium">
-            Message request from {selected.display_name}
-          </TypographyP>
-
-          <TypographyP className="text-text-muted">
-            Accept to reply, or decline to remove this conversation.
-          </TypographyP>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Button
-              variant={"primary"}
-              disabled={requestBusy}
-              onClick={() => void onRespondToRequest(true)}
-              className="min-h-11 rounded-lg px-4"
-            >
-              Accept
-            </Button>
-
-            <Button
-              variant="outline"
-              disabled={requestBusy}
-              onClick={() => void onRespondToRequest(false)}
-              className="min-h-11 rounded-lg px-4"
-            >
-              Decline
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      <output className="sr-only">
-        {announcement}
-      </output>
-
-      <MessageInfoAside
-        selected={selected}
-        messages={messages}
-        open={infoOpen}
-        container={container}
-        onClose={() => setInfoOpen(false)}
-        onLeaveGroup={() => {
-          onCloseChat();
-          void loadConversation();
-        }}
-        onGroupUpdated={() => void loadConversation()}
-      />
-
-      {selected.can_message === false && (
-        <output className="shrink-0 p-4 text-sm text-text-muted">
-          {selected.blocked_by_me
-            ? "You blocked messages from this account."
-            : "Sending messages is unavailable."}
-        </output>
-      )}
-
-      {selected.can_message !== false && !requestReceived && !requestSent && (
-        <MessageInput
-          sendMessage={sendMessage}
-          sendMedia={sendMedia}
-          draft={draft}
-          sending={sending}
-          setDraft={setDraft}
-        />
-      )}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -232,7 +248,9 @@ function EmptyConversation({
 
   const standaloneDescription =
     chatError || (isLoading ? "" : "This chat could not be found.");
-  const regularDescription = isLoading ? "" : "Select a chat to start messaging.";
+  const regularDescription = isLoading
+    ? ""
+    : "Select a chat to start messaging.";
   const description = standalone
     ? standaloneDescription
     : chatError || regularDescription;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AtSignIcon,
   BellIcon,
@@ -40,11 +41,23 @@ import { Drawer, DrawerContent, DrawerTitle } from "@repo/ui/drawer";
 import { type ReactNode } from "react";
 import type { Conversation, Message } from "./MessagesPage";
 import ProfilePreviewCard from "./ProfilePreviewCard";
-import useIsMobile from "@/hooks/useIsMobile";
 
 const infoTabs = ["Media", "Links", "Voices", "GIFs"] as const;
 const groupInfoTabs = ["Members", "Media", "Links", "GIFs"] as const;
 const urlPattern = /https?:\/\/[^\s]+/gi;
+
+function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      const mediaQuery = window.matchMedia(query);
+      mediaQuery.addEventListener("change", onStoreChange);
+      return () => mediaQuery.removeEventListener("change", onStoreChange);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
 type InfoTab = (typeof infoTabs)[number];
 type GroupInfoTab = (typeof groupInfoTabs)[number];
 
@@ -197,8 +210,8 @@ function Tabs({
   );
 
   return (
-    <div className="space-y-3">
-      <fieldset className="grid min-w-0 grid-cols-4 gap-1 rounded-lg border-0 bg-secondary p-2">
+    <div className="space-y-3 m-2">
+      <fieldset className="grid min-w-0 grid-cols-4 gap-1 rounded-lg border-0 bg-secondary p-1">
         <legend className="sr-only">Conversation information category</legend>
         {tabs.map((tab) => (
           <Button
@@ -217,7 +230,7 @@ function Tabs({
         ))}
       </fieldset>
 
-      {(activeTab !== "Members")  && (
+      {activeTab !== "Members" && (
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2 px-2">
             <TypographyP>Sorted by:</TypographyP>
@@ -267,7 +280,9 @@ function GroupMembers({ members }: Readonly<{ members: GroupMember[] }>) {
       <div className="flex justify-between items-center p-1">
         <span className="space-x-2 px-2">
           <TypographyXSmall>2 / {members.length}</TypographyXSmall>
-          <TypographyXSmall className="text-text-muted">Online</TypographyXSmall>
+          <TypographyXSmall className="text-text-muted">
+            Online
+          </TypographyXSmall>
         </span>
 
         <Button
@@ -623,8 +638,65 @@ export default function MessageAsideInfo({
   container?: HTMLElement | null;
 }>) {
   const { account, currentFursona } = useUser();
-  const isMobile = useIsMobile();
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const isLarge = useMediaQuery("(min-width: 1400px)");
+  const reducedMotion = useReducedMotion();
   const visible = Boolean(open && selected && account && currentFursona);
+  const content =
+    visible &&
+    selected &&
+    account &&
+    currentFursona &&
+    (selected.id.startsWith("g_") ? (
+      <GroupInfoAside
+        key={`${account.id}:${currentFursona.id}:${selected.id}`}
+        conversation={selected}
+        messages={messages}
+        onGroupUpdated={onGroupUpdated}
+        onClose={onClose}
+        onLeaveGroup={() => {
+          onClose();
+          (onLeaveGroup ?? onClose)();
+        }}
+      />
+    ) : (
+      <DirectInfo
+        key={`${account.id}:${currentFursona.id}:${selected.id}`}
+        selected={selected}
+        messages={messages}
+        noteKey={conversationNoteKey(
+          account.id,
+          currentFursona.id,
+          selected.id,
+        )}
+        onClose={onClose}
+      />
+    ));
+
+  if (isLarge) {
+    return (
+      <AnimatePresence initial={false} mode="popLayout">
+        {visible && (
+          <motion.aside
+            key="conversation-info"
+            layout="size"
+            aria-label="Conversation information"
+            initial={reducedMotion ? false : { opacity: 0, x: "100%" }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: "100%" }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }
+            }
+            className="flex flex-col shrink-0 m-4 w-88 h-[calc(100%-2rem)] bg-secondary-dim text-text border border-border rounded-lg overflow-y-scroll scrollbar-hide"
+          >
+            {content}
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    );
+  }
 
   return (
     <Drawer
@@ -638,38 +710,10 @@ export default function MessageAsideInfo({
     >
       <DrawerContent
         overlayClassName="absolute"
-        className="absolute h-auto max-h-[85%] w-full max-w-full overflow-y-auto overscroll-contain border-border bg-background p-3 text-foreground md:h-full md:max-h-full md:w-96"
+        className="absolute h-auto w-full max-w-full min-w-86 md:m-3 border-border bg-secondary-dim text-foreground overflow-y-auto overscroll-contain scrollbar-hide md:right-4  md:w-96 md:rounded-xl md:border"
       >
         <DrawerTitle className="sr-only">Conversation information</DrawerTitle>
-        {visible &&
-          selected &&
-          account &&
-          currentFursona &&
-          (selected.id.startsWith("g_") ? (
-            <GroupInfoAside
-              key={`${account.id}:${currentFursona.id}:${selected.id}`}
-              conversation={selected}
-              messages={messages}
-              onGroupUpdated={onGroupUpdated}
-              onClose={onClose}
-              onLeaveGroup={() => {
-                onClose();
-                (onLeaveGroup ?? onClose)();
-              }}
-            />
-          ) : (
-            <DirectInfo
-              key={`${account.id}:${currentFursona.id}:${selected.id}`}
-              selected={selected}
-              messages={messages}
-              noteKey={conversationNoteKey(
-                account.id,
-                currentFursona.id,
-                selected.id,
-              )}
-              onClose={onClose}
-            />
-          ))}
+        {content}
       </DrawerContent>
     </Drawer>
   );
@@ -725,10 +769,10 @@ function DirectInfo({
   };
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className={`min-w-0 space-y-4`}>
       <ProfilePreviewCard selected={selected} onClose={onClose} />
 
-      <div className="space-y-1 rounded-lg bg-secondary p-1">
+      <div className="space-y-1 rounded-lg bg-secondary p-1 mx-2">
         <Button
           type="button"
           variant={"ghost"}

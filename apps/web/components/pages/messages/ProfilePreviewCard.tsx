@@ -43,9 +43,10 @@ function ProfilePreviewSkeleton({
       >
         <X aria-hidden="true" />
       </Button>
+
       <Card
         aria-label="Loading profile preview"
-        className="w-full overflow-hidden rounded-2xl border-border/70 bg-card p-0 shadow-sm"
+        className="w-full overflow-hidden border-border/70 bg-card p-0 shadow-sm"
       >
         <div className="h-28 animate-pulse bg-primary/10" />
         <div className="space-y-4 p-5 pt-0">
@@ -120,7 +121,7 @@ export default function ProfilePreviewCard({
 
   return (
     <Card className={`${theme} flex flex-col rounded-md overflow-hidden`}>
-      <CardHeader className="relative h-48 bg-primary/15">
+      <CardHeader className="relative h-52 bg-primary/15">
         <div className="absolute right-2 top-2 z-20">
           <Button
             type="button"

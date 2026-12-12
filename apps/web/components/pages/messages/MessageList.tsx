@@ -56,7 +56,7 @@ export default function MessageList({
   }
 
   return (
-    <ol className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3">
+    <ol className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3 pb-22">
       {messages.map((message, index) => {
         const previous = messages[index - 1];
         const next = messages[index + 1];
