@@ -102,7 +102,7 @@ export const GET = withUser(
       .schema("core")
       .from("fursonas")
       .select(
-        "id, display_name, username, bio, species, pronouns, avatar_url, banner_url, visibility, profile_theme, featured_achievements, social_links, show_reputation, show_events, show_communities, status, created_at, updated_at",
+        "id, display_name, username, bio, species, pronouns, avatar_url, banner_url, visibility, profile_theme, featured_achievements, social_links, show_events, show_communities, status, created_at, updated_at",
       )
       .eq("account_id", accountRows.id)
       .eq("id", requestedFursonaId ?? "00000000-0000-0000-0000-000000000000")
@@ -135,7 +135,6 @@ export const GET = withUser(
       current_fursona_featured_achievements:
         defaultFursona?.featured_achievements ?? [],
       current_fursona_social_links: defaultFursona?.social_links ?? [],
-      current_fursona_show_reputation: defaultFursona?.show_reputation ?? true,
       current_fursona_show_events: defaultFursona?.show_events ?? true,
       current_fursona_show_communities:
         defaultFursona?.show_communities ?? true,
@@ -177,7 +176,6 @@ export const GET = withUser(
           profile_theme: profile.current_fursona_profile_theme,
           featured_achievements: profile.current_fursona_featured_achievements,
           social_links: profile.current_fursona_social_links,
-          show_reputation: profile.current_fursona_show_reputation,
           show_events: profile.current_fursona_show_events,
           show_communities: profile.current_fursona_show_communities,
           status: profile.current_fursona_status,

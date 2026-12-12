@@ -222,7 +222,7 @@ export const getMessageBodyInfo = (body: string) => {
   };
 };
 
-export function AnimatedEmoji({
+export function Emoji({
   value,
   className,
 }: Readonly<{ value: string; className: string }>) {
@@ -261,7 +261,7 @@ export function AnimatedEmoji({
   );
 }
 
-export function AnimatedEmojiButton({
+export function SelectEmojiButton({
   value,
   onSelect,
   className = "size-8",
@@ -278,7 +278,7 @@ export function AnimatedEmojiButton({
       onClick={() => onSelect(value)}
       className="min-h-11 rounded-lg p-2 text-2xl hover:bg-secondary"
     >
-      <AnimatedEmoji value={value} className={className} />
+      <Emoji value={value} className={className} />
     </Button>
   );
 }
@@ -353,7 +353,7 @@ export function EmojiProvider({ search, onSelect }: MediaPickerProviderProps) {
       {visibleEmojis.length ? (
         <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto">
           {visibleEmojis.map((value) => (
-            <AnimatedEmojiButton
+            <SelectEmojiButton
               key={value}
               value={value}
               onSelect={selectEmoji}

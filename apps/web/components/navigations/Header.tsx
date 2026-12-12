@@ -2,7 +2,7 @@
 
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { SidebarTrigger } from "@/providers/SidebarProvider";
 import { AUTH_ROUTES } from "@/lib/constants/auth";
 import { TypographyH1 } from "@repo/ui/typography";
@@ -10,27 +10,74 @@ import { Searchbar } from "@/components/modals/search/Searchbar";
 import { cn } from "@repo/ui/lib/utils";
 import { motion } from "framer-motion";
 import { NotificationBell } from "./NotificationBell";
-import { SettingsIcon } from "lucide-react";
+import { MaximizeIcon, MinimizeIcon } from "lucide-react";
+import { toast } from "@repo/ui/sonner";
 import { useCurrentPath } from "@/hooks/usePath";
 import { useHeaderSearch } from "./HeaderSearchProvider";
 import AvatarIcon from "../avatar-icons/AvatarIcon";
 import HeaderSearchInput from "./HeaderSearchInput";
+import { Button } from "@repo/ui/button";
+
+function subscribeToFullscreen(onChange: () => void) {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+}
+
+function isAppFullscreen() {
+  return document.fullscreenElement === document.documentElement;
+}
+
+function getServerFullscreen() {
+  return false;
+}
 
 export default function Header() {
   const pathname = useCurrentPath();
   const { query, setQuery } = useHeaderSearch();
   const [searchOpen, setSearchOpen] = useState(false);
   const { reduceMotion } = useAppPreferences();
+  const fullscreen = useSyncExternalStore(
+    subscribeToFullscreen,
+    isAppFullscreen,
+    getServerFullscreen,
+  );
+  const [fullscreenPending, setFullscreenPending] = useState(false);
+  const fullscreenLabel = fullscreen ? "Exit fullscreen" : "Enter fullscreen";
+  const FullscreenIcon = fullscreen ? MinimizeIcon : MaximizeIcon;
+
+  async function toggleFullscreen() {
+    if (fullscreenPending) return;
+    if (
+      !document.fullscreenEnabled ||
+      typeof document.documentElement.requestFullscreen !== "function"
+    ) {
+      toast.error("Fullscreen is unavailable in this browser.");
+      return;
+    }
+
+    setFullscreenPending(true);
+    try {
+      if (isAppFullscreen()) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      }
+    } catch {
+      toast.error("Could not change fullscreen mode.");
+    } finally {
+      setFullscreenPending(false);
+    }
+  }
 
   return (
-    <div className="sticky top-0 w-full h-16 shrink-0 z-50">
+    <div className="sticky top-0 z-50 h-[calc(4rem+env(safe-area-inset-top,0px))] w-full shrink-0">
       <header
         className={cn(
-          "absolute inset-0 w-full bg-background transition-colors",
+          "absolute inset-0 w-full bg-background pt-[env(safe-area-inset-top,0px)] transition-colors",
           !searchOpen && "md:bg-background/65 md:backdrop-blur-2xl",
         )}
       >
-        <div className="flex justify-between items-center h-16 px-2 gap-3 md:px-4">
+        <div className="flex h-16 items-center justify-between gap-3 pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))] md:pl-[max(1rem,env(safe-area-inset-left,0px))] md:pr-[max(1rem,env(safe-area-inset-right,0px))]">
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -38,13 +85,21 @@ export default function Header() {
           >
             <SidebarTrigger className="hidden border-none md:inline-flex" />
 
-            <Link
-              href="/settings"
-              aria-label="Settings"
-              className="flex items-center gap-3 rounded-full px-2 py-2 text-sm md:hidden hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+            <Button
+              type="button"
+              variant={"ghost"}
+              size={"icon-sm"}
+              onClick={toggleFullscreen}
+              aria-label={fullscreenLabel}
+              aria-disabled={fullscreenPending}
+              title={fullscreenLabel}
+              className={cn(
+                "size-11 shrink-0 rounded-full",
+                !fullscreen && "md:hidden",
+              )}
             >
-              <SettingsIcon className="size-5" />
-            </Link>
+              <FullscreenIcon aria-hidden="true" className="size-5" />
+            </Button>
 
             <Link href={AUTH_ROUTES.HOME} className="hidden md:block">
               <TypographyH1 className="text-lg md:text-2xl">
@@ -62,8 +117,8 @@ export default function Header() {
 
                 <HeaderSearchInput
                   value={query}
-                  onChange={setQuery}
-                  placeholder="Search messages"
+                  onChange={(value) => setQuery(value.slice(0, 100))}
+                  placeholder="Find chats"
                 />
               </>
             ) : (

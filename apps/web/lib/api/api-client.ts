@@ -41,7 +41,7 @@ class APIClient {
 
   getActingFursona(): string | null {
     if (globalThis.window === undefined) return null;
-    return readStorage("pawpals:acting-fursona-id") ?? this.actingFursonaId;
+    return this.actingFursonaId ?? readStorage("pawpals:acting-fursona-id");
   }
 
   /**

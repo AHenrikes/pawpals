@@ -18,7 +18,6 @@ import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 
 type MessageAsideProps = {
   standalone: boolean;
-  allConversations: Conversation[];
   query: string;
   setQuery: (query: string) => void;
   userLoading: boolean;
@@ -32,7 +31,7 @@ type MessageAsideProps = {
   onNewMessage: () => void;
   hasOlderChats: boolean;
   olderChatsLoading: boolean;
-  loadOlderChats: () => Promise<void>;
+  loadOlderChats: () => Promise<unknown>;
 };
 
 function SearchField({
@@ -50,9 +49,10 @@ function SearchField({
 
       <InputGroupInput
         value={query}
-        aria-label="Start or find conversations"
+        maxLength={100}
+        aria-label="Find chats by name or latest message"
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Start or find conversations"
+        placeholder="Find chats by name or latest message"
         className="h-full"
       />
     </InputGroup>
@@ -103,8 +103,8 @@ function ConversationItem({
   const group = item.id.startsWith("g_");
   const presence = useMessagePresence(item.peer_id);
 
-  let presenceStatus = null;
-  presenceStatus = presence === "online" ? "Online" : "Offline";
+  const presenceStatus =
+    presence === "online" ? "Online" : "Status unavailable";
 
   let requestPrefix = null;
   if (item.request_state === "received") {
@@ -148,11 +148,7 @@ function ConversationItem({
         <div className="flex items-center justify-between gap-2">
           <TypographyP>{item.display_name}</TypographyP>
 
-          {!group && (
-            <span className="sr-only">
-              {presenceStatus}
-            </span>
-          )}
+          {!group && <span className="sr-only">{presenceStatus}</span>}
 
           <TypographyXSmall className="text-text-muted">
             {item.last_message ? listTime(item.last_message_at) : null}
@@ -293,7 +289,7 @@ export default function MessageAside({
         standalone ? "hidden" : "flex w-full",
       )}
     >
-      <div className="hidden md:flex items-center h-13 px-1 gap-2 border-b border-border/60">
+      <div className="hidden md:flex items-center h-14 p-1.5 gap-2 border-b border-border/60">
         <SearchField query={query} setQuery={setQuery} />
       </div>
 

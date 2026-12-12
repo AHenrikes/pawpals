@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AtSignIcon,
   BellIcon,
@@ -35,10 +35,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
 import { avatarImageSrc } from "@/lib/uploads/avatarImageSrc";
 import { getInitials } from "@/lib/helpers/getInitials";
 import { api } from "@/lib/api/api-client";
+import { Label } from "@repo/ui/label";
+import { Drawer, DrawerContent, DrawerTitle } from "@repo/ui/drawer";
 import { type ReactNode } from "react";
 import type { Conversation, Message } from "./MessagesPage";
 import ProfilePreviewCard from "./ProfilePreviewCard";
-import { Label } from "@repo/ui/label";
+import useIsMobile from "@/hooks/useIsMobile";
 
 const infoTabs = ["Media", "Links", "Voices", "GIFs"] as const;
 const groupInfoTabs = ["Members", "Media", "Links", "GIFs"] as const;
@@ -610,6 +612,7 @@ export default function MessageAsideInfo({
   onClose,
   onLeaveGroup,
   onGroupUpdated,
+  container,
 }: Readonly<{
   selected?: Conversation;
   messages?: Message[];
@@ -617,60 +620,58 @@ export default function MessageAsideInfo({
   onClose: () => void;
   onLeaveGroup?: () => void;
   onGroupUpdated?: () => void;
+  container?: HTMLElement | null;
 }>) {
   const { account, currentFursona } = useUser();
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const isMobile = useIsMobile();
   const visible = Boolean(open && selected && account && currentFursona);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (visible && !dialog.open) dialog.showModal();
-    else if (!visible && dialog.open) dialog.close();
-  }, [visible]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="conversation-info-heading"
-      onClose={() => {
-        if (!dialogRef.current?.open) onClose();
+    <Drawer
+      container={container}
+      direction={isMobile ? "bottom" : "right"}
+      noBodyStyles
+      open={visible}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
-      className="conversation-info-dialog fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-full overflow-y-auto overscroll-contain border-l border-border bg-background p-3 text-foreground sm:w-96"
     >
-      <h1 id="conversation-info-heading" className="sr-only">
-        Conversation information
-      </h1>
-      {visible &&
-        selected &&
-        account &&
-        currentFursona &&
-        (selected.id.startsWith("g_") ? (
-          <GroupInfoAside
-            key={`${account.id}:${currentFursona.id}:${selected.id}`}
-            conversation={selected}
-            messages={messages}
-            onGroupUpdated={onGroupUpdated}
-            onClose={() => dialogRef.current?.close()}
-            onLeaveGroup={() => {
-              dialogRef.current?.close();
-              (onLeaveGroup ?? onClose)();
-            }}
-          />
-        ) : (
-          <DirectInfo
-            key={`${account.id}:${currentFursona.id}:${selected.id}`}
-            selected={selected}
-            messages={messages}
-            noteKey={conversationNoteKey(
-              account.id,
-              currentFursona.id,
-              selected.id,
-            )}
-            onClose={() => dialogRef.current?.close()}
-          />
-        ))}
-    </dialog>
+      <DrawerContent
+        overlayClassName="absolute"
+        className="absolute h-auto max-h-[85%] w-full max-w-full overflow-y-auto overscroll-contain border-border bg-background p-3 text-foreground md:h-full md:max-h-full md:w-96"
+      >
+        <DrawerTitle className="sr-only">Conversation information</DrawerTitle>
+        {visible &&
+          selected &&
+          account &&
+          currentFursona &&
+          (selected.id.startsWith("g_") ? (
+            <GroupInfoAside
+              key={`${account.id}:${currentFursona.id}:${selected.id}`}
+              conversation={selected}
+              messages={messages}
+              onGroupUpdated={onGroupUpdated}
+              onClose={onClose}
+              onLeaveGroup={() => {
+                onClose();
+                (onLeaveGroup ?? onClose)();
+              }}
+            />
+          ) : (
+            <DirectInfo
+              key={`${account.id}:${currentFursona.id}:${selected.id}`}
+              selected={selected}
+              messages={messages}
+              noteKey={conversationNoteKey(
+                account.id,
+                currentFursona.id,
+                selected.id,
+              )}
+              onClose={onClose}
+            />
+          ))}
+      </DrawerContent>
+    </Drawer>
   );
 }
 

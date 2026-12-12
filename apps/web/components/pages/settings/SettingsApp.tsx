@@ -166,8 +166,7 @@ export default function SettingsApp({
               ...themeOptions,
               {
                 ...followProfileOption,
-                disabled:
-                  !currentFursona || currentFursona.profile_theme === "app",
+                disabled: !currentFursona,
               },
             ]}
             onChange={(value) => {

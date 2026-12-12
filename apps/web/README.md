@@ -1,24 +1,33 @@
 # Pawpals web app
 
-Next.js application for the authenticated Pawpals community. The public routes currently support account creation, sign-in, password recovery, and email confirmation. Profiles and app features require an account.
+The app offers sign-up, sign-in, account recovery and email confirmation.
+Profiles, search, settings and messaging are available to signed-in members.
 
 ## Local setup
 
-From the repository root, install dependencies with `npm ci`. Configure these variables for the web app:
+1. From the repository root, install dependencies with `npm ci`.
+2. Start Supabase and use the schema from the
+   [database runbook](../../supabase/migrations/README.md).
+3. Copy `.env.example` to `.env` in this directory and set
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY`.
+   Set the server-only `KLIPY_API_KEY` to enable GIF and sticker search.
+4. Run `npm run dev --workspace=@pawpals/web` from the repository root.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY`
+## Test on another device
 
-Run `npm run dev --workspace=@pawpals/web`. The root `README.md` lists monorepo commands. Supabase schema and database test instructions are in `supabase/migrations/README.md`.
+Set `NEXT_PUBLIC_SUPABASE_URL` to
+`http://<development-machine-LAN-IP>:54321` and restart the web server. The
+browser connects directly to Supabase, so both ports 3000 and 54321 must be
+reachable from the device.
 
-## Use the app from another device on the same network
+Add the LAN web URL and the `/confirm` and `/new-password` paths to
+`[auth].additional_redirect_urls` in
+[config.toml](../../supabase/config.toml). Restart local Supabase after changing
+the configuration. Visit `http://<development-machine-LAN-IP>:3000` on the device.
+If sign-in fails, check `http://<development-machine-LAN-IP>:54321/auth/v1/health`
+from that device.
 
-The browser connects directly to Supabase. When testing on a phone or another computer, set `NEXT_PUBLIC_SUPABASE_URL` in `apps/web/.env` to `http://<development-machine-LAN-IP>:54321` instead of `http://127.0.0.1:54321`. Keep the existing publishable/anon key. Restart the web dev server after changing the environment file; Next.js embeds public variables in browser code.
+## Verification
 
-Add `http://<development-machine-LAN-IP>:3000/`, `/confirm`, and `/new-password` to `[auth].additional_redirect_urls` in `supabase/config.toml`, then restart local Supabase for the auth configuration to take effect. Open `http://<development-machine-LAN-IP>:3000` on the other device.
-
-If the page opens but sign-in still cannot connect, try `http://<development-machine-LAN-IP>:54321/auth/v1/health` from that device. If it is unreachable, allow TCP port 54321 through the development machine's firewall and check that the local Supabase API is listening on the LAN interface. Guest Wi-Fi or client isolation can also block device-to-device traffic.
-
-## Checks
-
-Run `npm run lint`, `npm run check-types`, and `npm run test --workspace=@pawpals/web` from the repository root. The GitHub Actions workflow runs these checks and a production build.
+Use the [repository checks](../../README.md#verify-changes). For messaging
+changes, test with two accounts and distinct active personas.

@@ -2,9 +2,13 @@ export const isUuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-export function parseCursor(params: URLSearchParams, groups = false) {
-  const at = params.get("beforeAt");
-  const id = params.get("beforeId");
+export function parseCursor(
+  params: URLSearchParams,
+  groups = false,
+  direction: "before" | "after" = "before",
+) {
+  const at = params.get(`${direction}At`);
+  const id = params.get(`${direction}Id`);
 
   if (at === null && id === null)
     return { p_before_at: null, p_before_id: null };

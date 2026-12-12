@@ -1,0 +1,311 @@
+"use client";
+
+import Link from "next/link";
+import { MessageCircle } from "lucide-react";
+import { useEffect, useRef, useState, type UIEvent } from "react";
+import { Button } from "@repo/ui/button";
+import { Card } from "@repo/ui/card";
+import { cn } from "@repo/ui/lib/utils";
+import { toast } from "@repo/ui/sonner";
+import { getErrorMessage } from "@/lib/helpers/error-utils";
+import { TypographyH2, TypographyP } from "@repo/ui/typography";
+import { type Conversation } from "./useMessagesPage";
+import MessageList, { type MessageListProps } from "./MessageList";
+import MessageInput, { type MessageInputProps } from "./MessageInput";
+import MessageHeader, { type MessageHeaderActions } from "./MessageHeader";
+import MessageInfoAside from "./MessageAsideInfo";
+
+type ConversationPaneProps = MessageInputProps &
+  Omit<MessageHeaderActions, "onOpenInfo" | "onSafetyUpdated"> &
+  Omit<MessageListProps, "selected"> & {
+    selected?: Conversation;
+    standalone: boolean;
+    onMessagesScroll: (event: UIEvent<HTMLDivElement>) => void;
+    chatError: string;
+    loading: boolean;
+    userLoading: boolean;
+    onRespondToRequest: (accept: boolean) => Promise<void>;
+    requestBusy: boolean;
+    hasOlderMessages: boolean;
+    olderLoading: boolean;
+    loadOlderMessages: () => Promise<void>;
+    loadConversation: () => Promise<unknown>;
+    setMessageScroller: (element: HTMLDivElement | null) => void;
+    container?: HTMLElement | null;
+  };
+
+function ConversationView({
+  selected,
+  messages,
+  currentFursona,
+  standalone,
+  onCloseChat,
+  onClearChat,
+  loadConversation,
+  setMessageScroller,
+  onMessagesScroll,
+  hasOlderMessages,
+  olderLoading,
+  loadOlderMessages,
+  messagesLoading,
+  day,
+  time,
+  requestBusy,
+  onRespondToRequest,
+  container,
+  sendMessage,
+  sendMedia,
+  draft,
+  sending,
+  setDraft,
+}: Omit<ConversationPaneProps, "chatError"> & { selected: Conversation }) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const newest = messages.at(-1);
+  const ownId = currentFursona?.id;
+  const previousNewest = useRef<typeof newest>(undefined);
+  const [announcement, setAnnouncement] = useState("");
+  useEffect(() => {
+    const previous = previousNewest.current;
+    previousNewest.current = newest;
+    if (
+      !previous ||
+      !newest ||
+      previous.id === newest.id ||
+      newest.created_at < previous.created_at ||
+      newest.sender_fursona_id === ownId
+    )
+      return;
+    const sender = newest.sender_name || selected.display_name;
+    setAnnouncement(`New message from ${sender}: ${newest.body}`);
+  }, [newest, ownId, selected.display_name]);
+  const requestReceived =
+    selected.request_state === "received" && selected.can_message !== false;
+  const requestSent =
+    selected.request_state === "sent" &&
+    (selected.request_has_message ?? Boolean(selected.last_message));
+
+  return (
+    <>
+      <MessageHeader
+        key={selected.id}
+        selected={selected}
+        standalone={standalone}
+        onCloseChat={onCloseChat}
+        onClearChat={onClearChat}
+        onSafetyUpdated={loadConversation}
+        onOpenInfo={() => setInfoOpen(true)}
+      />
+
+      {requestSent && (
+        <TypographyP
+          className="border-b border-border bg-secondary/40 px-4 py-3 text-sm text-text-muted"
+          role="status"
+        >
+          Request sent. You can message again after {selected.display_name}{" "}
+          accepts.
+        </TypographyP>
+      )}
+
+      <section
+        ref={setMessageScroller}
+        onScroll={onMessagesScroll}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]"
+        aria-label="Message history"
+      >
+        {hasOlderMessages && (
+          <div className="p-3 text-center">
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={olderLoading}
+              onClick={() =>
+                void loadOlderMessages().catch((error: unknown) =>
+                  toast.error(getErrorMessage(error)),
+                )
+              }
+            >
+              {olderLoading ? "Loading older messages…" : "Load older messages"}
+            </Button>
+          </div>
+        )}
+
+        <MessageList
+          selected={selected}
+          messages={messages}
+          messagesLoading={messagesLoading}
+          currentFursona={currentFursona}
+          day={day}
+          time={time}
+        />
+      </section>
+
+      {requestReceived && (
+        <Card
+          variant="rounded"
+          className="shrink-0 space-y-4 rounded-none bg-secondary/40 px-4 py-3 text-sm"
+        >
+          <TypographyP className="font-medium">
+            Message request from {selected.display_name}
+          </TypographyP>
+
+          <TypographyP className="text-text-muted">
+            Accept to reply, or decline to remove this conversation.
+          </TypographyP>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Button
+              variant={"primary"}
+              disabled={requestBusy}
+              onClick={() => void onRespondToRequest(true)}
+              className="min-h-11 rounded-lg px-4"
+            >
+              Accept
+            </Button>
+
+            <Button
+              variant="outline"
+              disabled={requestBusy}
+              onClick={() => void onRespondToRequest(false)}
+              className="min-h-11 rounded-lg px-4"
+            >
+              Decline
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      <output className="sr-only">
+        {announcement}
+      </output>
+
+      <MessageInfoAside
+        selected={selected}
+        messages={messages}
+        open={infoOpen}
+        container={container}
+        onClose={() => setInfoOpen(false)}
+        onLeaveGroup={() => {
+          onCloseChat();
+          void loadConversation();
+        }}
+        onGroupUpdated={() => void loadConversation()}
+      />
+
+      {selected.can_message === false && (
+        <output className="shrink-0 p-4 text-sm text-text-muted">
+          {selected.blocked_by_me
+            ? "You blocked messages from this account."
+            : "Sending messages is unavailable."}
+        </output>
+      )}
+
+      {selected.can_message !== false && !requestReceived && !requestSent && (
+        <MessageInput
+          sendMessage={sendMessage}
+          sendMedia={sendMedia}
+          draft={draft}
+          sending={sending}
+          setDraft={setDraft}
+        />
+      )}
+    </>
+  );
+}
+
+function EmptyConversation({
+  standalone,
+  chatError,
+  loading,
+  userLoading,
+}: Readonly<
+  Pick<
+    ConversationPaneProps,
+    "standalone" | "chatError" | "loading" | "userLoading"
+  >
+>) {
+  const isLoading = loading || userLoading;
+  let title = isLoading ? "Loading conversation…" : "Your messages";
+
+  if (standalone) {
+    title = isLoading ? "Loading conversation…" : "Conversation unavailable";
+  }
+
+  const standaloneDescription =
+    chatError || (isLoading ? "" : "This chat could not be found.");
+  const regularDescription = isLoading ? "" : "Select a chat to start messaging.";
+  const description = standalone
+    ? standaloneDescription
+    : chatError || regularDescription;
+
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-4 px-5 text-center text-text-muted">
+      <Card
+        variant="rounded"
+        className="rounded-full border-0 bg-primary/10 p-6"
+      >
+        <MessageCircle className="size-12 text-primary/65" strokeWidth={1.5} />
+      </Card>
+
+      <div>
+        <TypographyH2 className="text-lg text-text">{title}</TypographyH2>
+
+        <TypographyP className="mt-1 text-sm">{description}</TypographyP>
+
+        {standalone && !isLoading && (
+          <Link
+            href="/messages"
+            className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Back to chats
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ConversationPane({
+  selected,
+  standalone,
+  setMessageScroller,
+  onMessagesScroll,
+  chatError,
+  ...props
+}: Readonly<ConversationPaneProps>) {
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (chatError) toast.error(chatError);
+  }, [chatError]);
+
+  return (
+    <section
+      ref={setContainer}
+      aria-label={
+        selected ? `Conversation with ${selected.display_name}` : "Conversation"
+      }
+      className={cn(
+        "relative flex-col flex-1 min-h-0 min-w-0 overflow-hidden",
+        standalone ? "flex" : "hidden md:flex",
+      )}
+    >
+      {selected ? (
+        <ConversationView
+          key={selected.id}
+          {...props}
+          selected={selected}
+          standalone={standalone}
+          container={container}
+          setMessageScroller={setMessageScroller}
+          onMessagesScroll={onMessagesScroll}
+        />
+      ) : (
+        <EmptyConversation
+          standalone={standalone}
+          chatError={chatError}
+          loading={props.loading}
+          userLoading={props.userLoading}
+        />
+      )}
+    </section>
+  );
+}

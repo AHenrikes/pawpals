@@ -7,15 +7,11 @@ import { useUser } from "./UserProvider";
 
 export default function ThemeSyncController() {
   const { currentFursona } = useUser();
-  const { appThemeSource, setAppThemeSource } = useAppPreferences();
+  const { appThemeSource } = useAppPreferences();
   const { theme, setTheme } = useTheme();
   const profileTheme = currentFursona?.profile_theme;
 
   useEffect(() => {
-    if (appThemeSource === "profile" && profileTheme === "app") {
-      setAppThemeSource("independent");
-      return;
-    }
     if (
       appThemeSource === "profile" &&
       (profileTheme === "light" || profileTheme === "dark") &&
@@ -23,7 +19,7 @@ export default function ThemeSyncController() {
     ) {
       setTheme(profileTheme);
     }
-  }, [appThemeSource, profileTheme, theme, setTheme, setAppThemeSource]);
+  }, [appThemeSource, profileTheme, theme, setTheme]);
 
   return null;
 }

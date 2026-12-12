@@ -25,7 +25,6 @@ dist
 npm-debug.log*
 
 # Misc
-.github
 .DS_Store
 *.pem
 .vscode

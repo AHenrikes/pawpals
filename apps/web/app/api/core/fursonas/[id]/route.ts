@@ -22,7 +22,7 @@ import { type SupabaseClient } from "@supabase/supabase-js";
 import { normalizeSocialLinks } from "@/lib/validation/socialLinks";
 
 const visibilityValues = new Set(["public", "subscribers_only", "private"]);
-const profileThemeValues = new Set(["light", "dark", "app"]);
+const profileThemeValues = new Set(["light", "dark"]);
 const achievementValues = new Set([
   "early_paw",
   "community_builder",
@@ -45,10 +45,10 @@ function parseProfilePreferences(
     updates.profile_theme = body.profile_theme;
   }
 
-  if (body.show_reputation === false) return "Reputation is always visible.";
+  if ("show_reputation" in body && body.show_reputation !== true)
+    return "Reputation is always visible.";
 
   for (const field of [
-    "show_reputation",
     "show_events",
     "show_communities",
   ] as const) {
@@ -226,7 +226,7 @@ export const PATCH = withUser(
       .schema("core")
       .from("fursonas")
       .select(
-        "id, display_name, username, avatar_url, banner_url, species, pronouns, bio, visibility, profile_theme, social_links, show_reputation, show_events, show_communities, featured_achievements, status, created_at, updated_at",
+        "id, display_name, username, avatar_url, banner_url, species, pronouns, bio, visibility, profile_theme, social_links, show_events, show_communities, featured_achievements, status, created_at, updated_at",
       )
       .eq("id", id)
       .eq("account_id", account.id)

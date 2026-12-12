@@ -1,40 +1,32 @@
-# Pawpals Monorepo
+# Pawpals
 
-Pawpals is a Turborepo workspace centered around the `apps/web` Next.js app,
-with shared packages for Supabase clients, UI primitives, and base configs.
+Pawpals is a Next.js community app for creating fursonas, finding other members,
+managing follows and sending direct or group messages.
 
-## Workspace Layout
+## Start here
 
-- `apps/web`: main Next.js 16 app (auth, dashboard, API routes)
-- `packages/ui`: shared React UI primitives
-- `packages/supabase`: shared Supabase client/server helpers
-- `packages/eslint-config`: shared ESLint presets
-- `packages/typescript-config`: shared TypeScript configs
+1. Use Node.js 22 to match CI. Install dependencies with `npm ci`.
+2. Start the local Supabase stack and configure the web environment. Follow the
+   [database runbook](supabase/migrations/README.md) and [web setup](apps/web/README.md).
+3. From the repository root, run `npm run dev` and open `http://localhost:3000`.
 
-## Commands
+| Path                                   | Owns                                                    |
+| -------------------------------------- | ------------------------------------------------------- |
+| [apps/web](apps/web)                   | Next.js routes, features and web tests                  |
+| [packages/ui](packages/ui)             | Shared UI primitives                                    |
+| [packages/supabase](packages/supabase) | Supabase server, browser and proxy clients              |
+| [supabase](supabase)                   | Migration history, database configuration and SQL tests |
+| [docs/launch.md](docs/launch.md)       | Public beta and launch work                             |
 
-Use Node.js 20.9 or newer. Run from repository root:
+## Verify changes
 
 ```sh
-npm run dev
-npm run build
 npm run lint
 npm run check-types
-npm run format
+npm run test --workspace=@pawpals/web
+npx supabase test db
+npm run build --workspace=@pawpals/web -- --webpack
 ```
 
-Scope to a specific workspace when needed:
-
-```sh
-npm run dev -- --filter=@pawpals/web
-npm run build -- --filter=@repo/ui
-```
-
-## Environment
-
-For local development, configure Supabase variables used by `apps/web`:
-
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY`
-
-Place values in your local env file and keep secrets out of git.
+The [CI workflow](.github/workflows/ci.yml) runs these checks with a local
+Supabase stack. See [AGENTS.md](AGENTS.md) for repo conventions.

@@ -28,7 +28,7 @@ import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import SearchProfileDialog from "@/components/modals/search/SearchProfileDialog";
 
 const tabClass =
-  "flex min-h-14 min-w-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium text-text-muted transition-colors focus-visible:outline-2 focus-visible:outline-primary";
+  "flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.625rem] font-medium text-text-muted transition-colors focus-visible:outline-2 focus-visible:outline-primary";
 
 export default function MobileBottomNav() {
   const pathname = useCurrentPath();
@@ -73,7 +73,7 @@ export default function MobileBottomNav() {
     <>
       <nav
         aria-label="Primary navigation"
-        className="relative z-40 flex min-h-16 shrink-0 items-center justify-around border-t border-foreground/10 bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl md:hidden"
+        className="relative z-40 flex min-h-[calc(4rem+env(safe-area-inset-bottom,0px))] shrink-0 items-center justify-around border-t border-foreground/10 bg-background/95 pb-[env(safe-area-inset-bottom,0px)] pl-[max(0.25rem,env(safe-area-inset-left,0px))] pr-[max(0.25rem,env(safe-area-inset-right,0px))] shadow-[0_-8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl md:hidden"
       >
         <Link
           href="/"

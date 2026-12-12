@@ -15,7 +15,6 @@ import { useProfileCounts } from "@/hooks/core/views/useProfileCounts";
 import { Dialog, DialogContent, DialogTitle } from "@repo/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@repo/ui/drawer";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
-import { useTheme } from "next-themes";
 import ProfileBanner from "@/components/pages/profile/ProfileBanner";
 import ProfileInfo from "@/components/pages/profile/ProfileInfo";
 import ProfileAside from "@/components/pages/profile/ProfileAside";
@@ -41,7 +40,6 @@ export default function ProfilePage({
   initialActorId,
 }: Readonly<AuthenticatedProfilePageProp>) {
   const { currentFursona, fursonas } = useUser();
-  const { resolvedTheme } = useTheme();
   const { reduceMotion } = useAppPreferences();
   const pathname = usePathname();
   const router = useRouter();
@@ -107,10 +105,8 @@ export default function ProfilePage({
   };
 
   const storedProfileTheme = (profile ?? initialProfile)?.profile_theme;
-  const resolvedProfileTheme =
-    storedProfileTheme === "app" ? resolvedTheme : storedProfileTheme;
   const profileTheme =
-    resolvedProfileTheme === "light"
+    storedProfileTheme === "light"
       ? "profile-theme-light"
       : "profile-theme-dark";
 

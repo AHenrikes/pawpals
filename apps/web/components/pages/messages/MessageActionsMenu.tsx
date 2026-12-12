@@ -22,33 +22,105 @@ import {
 import { Button } from "@repo/ui/button";
 import { toast } from "@repo/ui/sonner";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
+import { api } from "@/lib/api/api-client";
+import { Textarea } from "@repo/ui/textarea";
+
+type Action = "clear" | "block" | "unblock" | "report";
+
+const actionCopy = {
+  clear: {
+    title: "Clear chat history?",
+    description:
+      "This hides existing messages for your current persona on all devices. Other participants keep their copies.",
+    confirm: "Clear for me",
+    success: "Chat history cleared",
+  },
+  block: {
+    title: "Block direct messages?",
+    description:
+      "This account and its other personas will be unable to message you directly. Your existing conversation history stays available.",
+    confirm: "Block account",
+    success: "Direct messages blocked",
+  },
+  unblock: {
+    title: "Unblock direct messages?",
+    description:
+      "This account will be able to contact you again when your chat settings allow it.",
+    confirm: "Unblock account",
+    success: "Direct messages unblocked",
+  },
+  report: {
+    title: "Report conversation",
+    description: "Tell the moderation team what happened.",
+    confirm: "Submit report",
+    success: "Report submitted",
+  },
+} satisfies Record<
+  Action,
+  { title: string; description: string; confirm: string; success: string }
+>;
 
 export default function MessageActionsMenu({
+  conversationId,
   username,
+  canBlock,
+  blocked,
   onClose,
   onClear,
+  onUpdated,
 }: Readonly<{
+  conversationId: string;
   username?: string;
+  canBlock: boolean;
+  blocked: boolean;
   onClose: () => void;
-  onClear?: () => Promise<void>;
+  onClear: () => Promise<void>;
+  onUpdated: () => Promise<unknown>;
 }>) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const descriptionId = useId();
+  const reportId = useId();
+  const [action, setAction] = useState<Action>("clear");
+  const [details, setDetails] = useState("");
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const clear = async () => {
-    if (!onClear || busy) return;
+  const copy = actionCopy[action];
+
+  const open = (nextAction: Action) => {
+    setAction(nextAction);
+    setDetails("");
+    setError("");
+    requestAnimationFrame(() => dialogRef.current?.showModal());
+  };
+
+  const submit = async () => {
+    if (busy) return;
     setBusy(true);
+    setError("");
     try {
-      await onClear();
+      if (action === "clear") {
+        await onClear();
+      } else {
+        const payload =
+          action === "report"
+            ? { action, details: details.trim() }
+            : { action: "block", blocked: action === "block" };
+        await api.post(
+          `/api/social/messages/${conversationId}/safety`,
+          payload,
+        );
+        if (action !== "report") await onUpdated();
+      }
       dialogRef.current?.close();
-      toast.success("Chat history cleared for your current persona");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.success(copy.success);
+    } catch (cause) {
+      setError(getErrorMessage(cause));
     } finally {
       setBusy(false);
     }
   };
+
   return (
     <>
       <DropdownMenu>
@@ -81,71 +153,100 @@ export default function MessageActionsMenu({
               <X aria-hidden="true" />
               Close chat
             </DropdownMenuItem>
-            {onClear && (
-              <DropdownMenuItem
-                onSelect={() =>
-                  requestAnimationFrame(() => dialogRef.current?.showModal())
-                }
-                className="min-h-11 text-destructive"
-              >
-                <Trash2 aria-hidden="true" /> Clear chat for me
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem
+              onSelect={() => open("clear")}
+              className="min-h-11 text-destructive"
+            >
+              <Trash2 aria-hidden="true" /> Clear chat for me
+            </DropdownMenuItem>
           </DropdownMenuGroup>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuGroup>
-            <DropdownMenuItem disabled className="min-h-11">
-              <Ban aria-hidden="true" />
-              Block
-              <span className="ml-auto text-xs text-text-muted">Soon</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem disabled className="min-h-11">
-              <CircleAlert aria-hidden="true" />
-              Report
-              <span className="ml-auto text-xs text-text-muted">Soon</span>
+            {canBlock && (
+              <DropdownMenuItem
+                onSelect={() => open(blocked ? "unblock" : "block")}
+                className="min-h-11"
+              >
+                <Ban aria-hidden="true" />{" "}
+                {blocked ? "Unblock direct messages" : "Block direct messages"}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              onSelect={() => open("report")}
+              className="min-h-11"
+            >
+              <CircleAlert aria-hidden="true" /> Report conversation
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       <dialog
         ref={dialogRef}
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+        }}
         aria-labelledby={headingId}
         aria-describedby={descriptionId}
         className="clear-chat-dialog m-auto w-[calc(100%-2rem)] max-w-sm max-h-[calc(100dvh-2rem)] space-y-4 overflow-y-auto overscroll-contain rounded-xl border border-border bg-background p-5 text-foreground"
       >
-        <h1 id={headingId} className="text-lg font-semibold">
-          Clear chat history?
-        </h1>
-        <p id={descriptionId} className="text-sm text-text-muted">
-          This hides existing messages for your current persona on all devices.
-          Other participants keep their copies. New messages will still appear.
-          This cannot be undone.
-        </p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            autoFocus
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => dialogRef.current?.close()}
-            className="min-h-11"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={busy}
-            aria-busy={busy}
-            onClick={() => void clear()}
-            className="min-h-11"
-          >
-            {busy ? "Clearing…" : "Clear for me"}
-          </Button>
-        </div>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <h2 id={headingId} className="text-lg font-semibold">
+            {copy.title}
+          </h2>
+          <p id={descriptionId} className="text-sm text-text-muted">
+            {copy.description}
+          </p>
+          {action === "report" && (
+            <div className="space-y-2">
+              <label htmlFor={reportId} className="block text-sm font-medium">
+                What happened?
+              </label>
+              <Textarea
+                id={reportId}
+                value={details}
+                onChange={(event) => setDetails(event.target.value)}
+                maxLength={500}
+                required
+                disabled={busy}
+                autoFocus
+              />
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              autoFocus={action !== "report"}
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => dialogRef.current?.close()}
+              className="min-h-11"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant={action === "report" ? "primary" : "destructive"}
+              disabled={busy || (action === "report" && !details.trim())}
+              aria-busy={busy}
+              className="min-h-11"
+            >
+              {busy ? "Saving…" : copy.confirm}
+            </Button>
+          </div>
+        </form>
       </dialog>
     </>
   );

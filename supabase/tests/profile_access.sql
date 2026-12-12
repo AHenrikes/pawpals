@@ -50,7 +50,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1111111-1111-4111-8111-111111111111', true);
 select lives_ok($$update core.fursonas set profile_theme = 'light' where username = 'profile_target'$$, 'owner can save profile theme');
-select lives_ok($$update core.fursonas set profile_theme = 'app' where username = 'profile_target'$$, 'owner can match the viewer app theme');
+select throws_ok($$update core.fursonas set profile_theme = 'app' where username = 'profile_target'$$, '23514', null, 'the retired app theme is rejected');
 select lives_ok($$update core.fursonas set display_name = 'Target', species = 'Wolf', pronouns = null, bio = 'Protected biography', visibility = 'private', profile_theme = 'light', social_links = '[]'::jsonb, show_events = true, show_communities = true, featured_achievements = '{}'::text[] where username = 'profile_target'$$, 'owner can save the full profile-settings payload');
 select is((select count(*) from public.pending_follows('c1111111-1111-4111-8111-111111111111')), 1::bigint, 'owner sees pending requests');
 select lives_ok($$select public.respond_follow('c1111111-1111-4111-8111-111111111111', 'c2222222-2222-4222-8222-222222222222', true)$$, 'owner can approve');
@@ -80,7 +80,8 @@ select is((select status::text from social.follows where follower_fursona_id = '
 select is((select public from storage.buckets where id = 'fursona-avatars'), false, 'avatar bucket is private');
 select is((select public from storage.buckets where id = 'fursona-banners'), false, 'banner bucket is private');
 select ok((select qual not like '%can_view_fursona%' from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'profile_media_read'), 'profile media reads do not depend on post access');
-select throws_ok($$update core.fursonas set show_reputation = false where username = 'profile_target'$$, '23514', 'new row for relation "fursonas" violates check constraint "fursonas_reputation_visible"', 'reputation cannot be hidden');
+select is((select show_reputation from social.get_fursona_profile_by_identifier('profile_target')),
+  true, 'legacy profile reads still report that reputation is visible');
 
 select * from finish();
 rollback;

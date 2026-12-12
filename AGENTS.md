@@ -10,25 +10,33 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 <!-- END:turborepo-agent-rules -->
 
-## Cross-platform product design standard
+## Where changes belong
 
-For every web UI change:
+- Put feature code in `apps/web` and reusable UI primitives in `packages/ui`.
+- Use the Supabase clients in `packages/supabase`. Keep authorization and
+  persona ownership checks at the database boundary, including direct Data API calls.
+- Add database changes as dated migrations. Follow the
+  [database runbook](supabase/migrations/README.md) for cleanup, testing and rollout.
+- Keep command and environment setup in the relevant README. Use
+  [docs/launch.md](docs/launch.md) for product and operations readiness.
 
-1. Consult the repository's `modern-web-guidance` skill before implementing HTML, CSS, accessibility, responsive behavior, forms, interaction, or client-side JavaScript.
-2. Use Apple HIG as design inspiration for clarity, hierarchy, feedback, accessibility, restraint, and consistency:
-   https://developer.apple.com/design/human-interface-guidelines/
-3. Apply these principles across all operating systems and input methods. Do not copy iOS-only conventions literally.
-4. Prefer semantic HTML and native browser behavior before custom controls.
-5. Support keyboard, mouse, touch, screen readers, zoom, high-contrast modes, reduced motion, and text scaling.
-6. Use responsive layouts that adapt to viewport, container, orientation, and input method.
-7. Keep touch targets at least 44px where practical, preserve visible focus states, and never rely on color alone.
-8. Respect `prefers-reduced-motion`, safe-area insets, dynamic viewport units, and platform/browser defaults.
-9. Every interactive state must have clear loading, empty, success, error, disabled, and focus feedback.
-10. Before finishing UI work, verify:
-    - keyboard navigation and focus order
-    - screen-reader names and announcements
-    - touch target sizes
-    - responsive behavior
-    - reduced-motion behavior
-    - contrast and text scaling
-    - graceful fallback for unsupported browser features
+## Web UI
+
+- Consult the repository's `modern-web-guidance` skill before changing HTML,
+  CSS, accessibility, responsive behavior, forms or client-side interaction.
+  Use the [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
+  as inspiration for hierarchy, feedback and consistency across platforms.
+- Prefer semantic HTML, native browser behavior and existing UI primitives.
+  Adapt layouts to the viewport, container, orientation and input method.
+- Keep visible keyboard focus and use text or semantics alongside color.
+  Aim for 44 CSS pixel touch targets. Handle zoom, text scaling, high contrast,
+  reduced motion and safe areas.
+- Give controls clear loading, empty, success, error and disabled states where
+  applicable. Verify keyboard order, accessible names and announcements, touch
+  targets, reflow, contrast and fallbacks in the changed flows.
+
+## Checks
+
+Use the [root verification commands](README.md#verify-changes). For authorization
+or schema changes, include a SQL regression check for the policy or RPC. Verify
+stateful flows through their normal application entry points.

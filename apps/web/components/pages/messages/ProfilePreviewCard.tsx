@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
 import { X } from "lucide-react";
 import { api } from "@/lib/api/api-client";
 import { Card, CardContent, CardFooter, CardHeader } from "@repo/ui/card";
@@ -64,7 +63,6 @@ export default function ProfilePreviewCard({
   selected,
   onClose,
 }: Readonly<{ selected?: Conversation; onClose?: () => void }>) {
-  const { resolvedTheme } = useTheme();
   const achievements = useAchievement();
   const [profile, setProfile] = useState<PreviewProfile | null>(null);
   const [loading, setLoading] = useState(false);
@@ -108,7 +106,6 @@ export default function ProfilePreviewCard({
       pronouns: null,
       avatar_url: selected.avatar_url,
       banner_url: selected.banner_url,
-      profile_theme: "app" as const,
       featured_achievements: [],
       social_links: [],
       status: "active" as const,
@@ -117,8 +114,7 @@ export default function ProfilePreviewCard({
     } satisfies PreviewProfile);
 
   const theme =
-    viewedProfile.profile_theme === "light" ||
-    (viewedProfile.profile_theme === "app" && resolvedTheme === "light")
+    viewedProfile.profile_theme === "light"
       ? "profile-theme-light"
       : "profile-theme-dark";
 

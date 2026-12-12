@@ -1,203 +1,130 @@
 "use client";
 
-import { useState } from "react";
 import { cn } from "@repo/ui/lib/utils";
+import { useUser } from "@/providers/UserProvider";
+import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { useMessagesPage } from "./useMessagesPage";
-import MessageHeader from "@/components/pages/messages/MessageHeader";
 import MessageAside from "./MessageAside";
-import MessageContent from "./MessageContent";
-import ConversationInfoAside from "./MessageAsideInfo";
+import ConversationPane from "./ConversationPane";
 import NewMessageDialog from "./NewMessageDialog";
-import MessageActionsMenu from "./MessageActionsMenu";
 
 export type { Conversation, Message } from "./useMessagesPage";
 
-export default function MessagesPage({
+const timeFormat = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const inboxDateFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+const time = (date: string) => timeFormat.format(new Date(date));
+const day = (date: string) => dayFormat.format(new Date(date));
+const listTime = (date: string) =>
+  new Date(date).toDateString() === new Date().toDateString()
+    ? time(date)
+    : inboxDateFormat.format(new Date(date));
+
+type MessagesPageProps = Readonly<{
+  conversationId?: string;
+  standalone?: boolean;
+}>;
+
+export default function MessagesPage(props: MessagesPageProps) {
+  const { account, currentFursona } = useUser();
+  return (
+    <MessagesWorkspace
+      key={`${account?.id}:${currentFursona?.id}`}
+      {...props}
+    />
+  );
+}
+
+function MessagesWorkspace({
   conversationId,
   standalone = false,
-}: Readonly<{ conversationId?: string; standalone?: boolean }>) {
-  const {
-    allConversations,
-    atBottomRef,
-    bottomRef,
-    chatError,
-    closeConversation,
-    clearChat,
-    currentFursona,
-    day,
-    draft,
-    draftRef,
-    error,
-    hasOlderChats,
-    hasOlderMessages,
-    listTime,
-    loadConversations,
-    loadOlderChats,
-    loadOlderMessages,
-    loading,
-    messageScroller,
-    messages,
-    messagesLoading,
-    newMessageOpen,
-    olderChatsLoading,
-    olderLoading,
-    openPeer,
-    peerLoading,
-    query,
-    requestBusy,
-    respondToRequest,
-    router,
-    selectConversation,
-    selected,
-    selectedId,
-    sending,
-    sendMessage,
-    sendMedia,
-    setDraft,
-    setNewMessageOpen,
-    setQuery,
-    time,
-    userLoading,
-    visible,
-  } = useMessagesPage({ conversationId, standalone });
-  const [infoOpen, setInfoOpen] = useState(false);
+}: MessagesPageProps) {
+  const page = useMessagesPage({ conversationId, standalone });
+  const { inbox, thread } = page;
+  const chat = thread.thread;
+  let inboxError = "";
+  if (!page.selectedId && page.chatError) {
+    inboxError = page.chatError;
+  } else if (inbox.error) {
+    inboxError = getErrorMessage(inbox.error);
+  }
 
   return (
     <>
-      {standalone &&
-        (selected?.id.startsWith("g_") ? (
-          <header className="fixed inset-x-0 top-0 z-40 flex min-h-16 items-center gap-3 border-b border-border bg-background px-4">
-            <button
-              type="button"
-              onClick={() => router.push("/messages")}
-              className="flex min-h-11 items-center text-primary focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              Back
-            </button>
-
-            <MessageActionsMenu
-              onClose={closeConversation}
-              onClear={clearChat}
-            />
-
-            <span className="truncate font-semibold">
-              {selected.display_name}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setInfoOpen(true)}
-              className="ml-auto min-h-11 shrink-0 rounded px-3 focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              Group info
-            </button>
-          </header>
-        ) : (
-          <MessageHeader
-            backHref="/messages"
-            peer={
-              selected
-                ? {
-                    id: selected.peer_id,
-                    username: selected.username,
-                    displayName: selected.display_name,
-                    avatarUrl: selected.avatar_url,
-                    bannerUrl: selected.banner_url,
-                  }
-                : null
-            }
-            messages={messages}
-            onCloseChat={closeConversation}
-            onClearChat={clearChat}
-            onOpenInfo={() => setInfoOpen(true)}
-          />
-        ))}
-
       <main
         className={cn(
-          "flex h-full min-h-0 min-w-0 flex-1 overflow-hidden border-border/60 md:h-[calc(100dvh-4rem)] md:border md:rounded-tl-lg",
-          standalone &&
-            "mt-16 h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] flex-none",
+          "flex min-h-0 min-w-0 overflow-hidden border-border/60 md:rounded-tl-lg md:border-t md:border-l",
+          standalone
+            ? "h-screen min-w-0 flex-1 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] supports-[height:100dvh]:h-dvh"
+            : "h-full flex-1 md:h-[calc(100dvh-4rem)]",
         )}
         aria-label="Messages"
       >
         <MessageAside
           standalone={standalone}
-          allConversations={allConversations}
-          query={query}
-          setQuery={setQuery}
-          userLoading={userLoading}
-          error={error}
-          visible={visible}
-          loading={loading}
-          loadConversations={loadConversations}
-          selectConversation={selectConversation}
-          selectedId={selectedId}
+          query={page.query}
+          setQuery={page.setQuery}
+          userLoading={page.userLoading}
+          error={inboxError}
+          visible={inbox.conversations}
+          loading={inbox.loading}
+          loadConversations={inbox.loadConversations}
+          selectConversation={page.selectConversation}
+          selectedId={page.selectedId}
           listTime={listTime}
-          onNewMessage={() => setNewMessageOpen(true)}
-          hasOlderChats={hasOlderChats}
-          olderChatsLoading={olderChatsLoading}
-          loadOlderChats={loadOlderChats}
+          onNewMessage={() => page.setNewMessageOpen(true)}
+          hasOlderChats={inbox.hasOlderChats}
+          olderChatsLoading={inbox.olderChatsLoading}
+          loadOlderChats={inbox.loadOlderChats}
         />
 
-        <MessageContent
-          selected={selected}
+        <ConversationPane
+          selected={chat?.conversation}
           standalone={standalone}
-          messagesLoading={messagesLoading}
-          messages={messages}
-          currentFursona={currentFursona}
-          bottomRef={bottomRef}
-          onMessagesScroll={(event) => {
-            const element = event.currentTarget;
-            atBottomRef.current =
+          messagesLoading={thread.loading}
+          messages={chat?.messages ?? []}
+          currentFursona={page.currentFursona}
+          onMessagesScroll={({ currentTarget: element }) => {
+            thread.setAtBottom(
               element.scrollHeight - element.scrollTop - element.clientHeight <
-              80;
+                60,
+            );
           }}
           day={day}
           time={time}
-          chatError={chatError}
-          sendMessage={sendMessage}
-          sendMedia={sendMedia}
-          draft={draft}
-          sending={sending}
-          setDraft={setDraft}
-          draftRef={draftRef}
-          loading={loading}
-          userLoading={userLoading}
-          peerLoading={peerLoading}
-          onRespondToRequest={respondToRequest}
-          requestBusy={requestBusy}
-          hasOlderMessages={hasOlderMessages}
-          olderLoading={olderLoading}
-          loadOlderMessages={loadOlderMessages}
-          messageScrollerRef={messageScroller}
-          onCloseChat={closeConversation}
-          onClearChat={clearChat}
-          onOpenInfo={() => setInfoOpen(!infoOpen)}
-        />
-
-        <ConversationInfoAside
-          selected={selected}
-          messages={messages}
-          open={infoOpen}
-          onClose={() => setInfoOpen(false)}
-          onLeaveGroup={() => {
-            closeConversation();
-            void loadConversations();
-          }}
-          onGroupUpdated={() => void loadConversations()}
+          chatError={page.chatError}
+          sendMessage={page.sendMessage}
+          sendMedia={page.sendMedia}
+          draft={page.draft}
+          sending={page.sending}
+          setDraft={page.setDraft}
+          loading={page.selectionPending}
+          userLoading={page.userLoading}
+          onRespondToRequest={page.respondToRequest}
+          requestBusy={page.requestBusy}
+          hasOlderMessages={chat?.hasMore ?? false}
+          olderLoading={thread.olderLoading}
+          loadOlderMessages={thread.loadOlderMessages}
+          setMessageScroller={thread.setScroller}
+          onCloseChat={page.closeConversation}
+          loadConversation={page.loadConversation}
+          onClearChat={page.clearChat}
         />
       </main>
 
       <NewMessageDialog
-        open={newMessageOpen}
-        onOpenChange={setNewMessageOpen}
-        onDirect={openPeer}
+        open={page.newMessageOpen}
+        onOpenChange={page.setNewMessageOpen}
+        onDirect={page.openPeer}
         onGroup={(id) => {
-          void loadConversations();
-          if (window.matchMedia("(max-width: 767px)").matches)
-            router.push(`/messages/${id}`);
-          else selectConversation(id);
+          void inbox.loadConversations();
+          page.selectConversation(id);
         }}
       />
     </>

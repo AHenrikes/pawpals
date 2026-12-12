@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(17);
 
 insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at) values
   ('a1111111-aaaa-4111-8111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'group-a@example.test', now(), now()),
@@ -34,12 +34,12 @@ select lives_ok($$select social.clear_message_history('c1111111-aaaa-4111-8111-1
 select lives_ok($$select social.clear_message_history('c1111111-aaaa-4111-8111-111111111111','da222222-aaaa-4222-8222-222222222222',true)$$,'member can clear a group chat');
 select is(jsonb_array_length(social.message_history_page('c1111111-aaaa-4111-8111-111111111111', 'da111111-aaaa-4111-8111-111111111111', false)->'messages'),0,'cleared direct history is empty');
 select is(jsonb_array_length(social.message_history_page('c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222', true)->'messages'),0,'cleared group history is empty');
-select is(jsonb_array_length(social.list_direct_messages('c1111111-aaaa-4111-8111-111111111111','da111111-aaaa-4111-8111-111111111111')),0,'legacy direct history respects clearing');
-select is(jsonb_array_length(social.list_message_group_messages('c1111111-aaaa-4111-8111-111111111111','da222222-aaaa-4222-8222-222222222222')),0,'legacy group history respects clearing');
+select is((select count(*) from social.direct_messages where conversation_id = 'da111111-aaaa-4111-8111-111111111111'), 0::bigint, 'direct table visibility also respects clearing');
 select ok(not exists(select 1 from jsonb_array_elements(social.conversation_page('c1111111-aaaa-4111-8111-111111111111')->'conversations') item where item->>'last_message' is not null),'cleared previews do not expose old messages');
-select is((social.list_message_groups('c1111111-aaaa-4111-8111-111111111111')->0->>'member_count')::integer,2,'clearing does not change membership');
+select is((select (item->>'member_count')::integer from jsonb_array_elements(social.conversation_page('c1111111-aaaa-4111-8111-111111111111')->'conversations') item where item->>'id' = 'g_da222222-aaaa-4222-8222-222222222222'),2,'clearing does not change membership');
 select throws_ok($$select social.clear_message_history('c2222222-aaaa-4222-8222-222222222222','da111111-aaaa-4111-8111-111111111111',false)$$,'42501',null,'another persona cannot be impersonated');
 select set_config('request.jwt.claim.sub','a2222222-aaaa-4222-8222-222222222222',true);
+select is((select count(*) from social.direct_messages where conversation_id = 'da111111-aaaa-4111-8111-111111111111'), 1::bigint, 'direct table visibility allows the other participant');
 select is(jsonb_array_length(social.message_history_page('c2222222-aaaa-4222-8222-222222222222', 'da111111-aaaa-4111-8111-111111111111', false)->'messages'),1,'peer keeps direct history');
 select is(jsonb_array_length(social.message_history_page('c2222222-aaaa-4222-8222-222222222222', 'da222222-aaaa-4222-8222-222222222222', true)->'messages'),1,'peer keeps group history');
 select set_config('request.jwt.claim.sub','a4444444-aaaa-4444-8444-444444444444',true);
@@ -49,8 +49,20 @@ insert into social.direct_messages(conversation_id,sender_fursona_id,body,create
 insert into social.message_group_messages(group_id,sender_fursona_id,body,created_at) values ('da222222-aaaa-4222-8222-222222222222','c2222222-aaaa-4222-8222-222222222222','new group',clock_timestamp());
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1111111-aaaa-4111-8111-111111111111',true);
+select is((select count(*) from social.direct_messages where conversation_id = 'da111111-aaaa-4111-8111-111111111111'), 1::bigint, 'new direct messages stay visible through the table policy');
 select is(jsonb_array_length(social.message_history_page('c1111111-aaaa-4111-8111-111111111111', 'da111111-aaaa-4111-8111-111111111111', false)->'messages'),1,'new direct messages appear after clearing');
 select is(jsonb_array_length(social.message_history_page('c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222', true)->'messages'),1,'new group messages appear after clearing');
+reset role;
+insert into social.direct_messages(id, conversation_id, sender_fursona_id, body, created_at) values
+  ('db111111-aaaa-4111-8111-111111111111','da111111-aaaa-4111-8111-111111111111','c2222222-aaaa-4222-8222-222222222222','tied first', now() + interval '1 minute'),
+  ('db222222-aaaa-4222-8222-222222222222','da111111-aaaa-4111-8111-111111111111','c2222222-aaaa-4222-8222-222222222222','tied second', now() + interval '1 minute');
+set local role authenticated;
+select lives_ok($$select social.acknowledge_message('c1111111-aaaa-4111-8111-111111111111',
+  'da111111-aaaa-4111-8111-111111111111', false, 'db111111-aaaa-4111-8111-111111111111')$$,
+  'message acknowledgement uses a specific row');
+select is((social.conversation_page('c1111111-aaaa-4111-8111-111111111111', null, null, null,
+  'da111111-aaaa-4111-8111-111111111111')->'conversations'->0->>'unread_count')::int, 1,
+  'a newer row with the same timestamp remains unread');
 reset role;
 select * from finish();
 rollback;

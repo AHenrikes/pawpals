@@ -66,75 +66,101 @@ export async function GET(
 
   const { supabase, response } = await requireUser();
   if (response) return response;
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .download(`${fursonaId}/${file}`);
-  if (error) return notFound("Media not found");
-  if (!data) return notFound("Media not found");
-  if (data.size > MAX_IMAGE_SIZE_BYTES)
+  const storage = supabase.storage.from(bucket);
+  const objectName = `${fursonaId}/${file}`;
+
+  const info = await storage.info(objectName);
+  if (!info.error && (info.data?.size ?? 0) > MAX_IMAGE_SIZE_BYTES)
     return badRequest("Image exceeds size limit");
-  const source = Buffer.from(await data.arrayBuffer());
-  const etag = `"${createHash("sha256").update(source).update(JSON.stringify(options)).digest("hex")}"`;
-  const headers = {
+
+  const objectVersion = info.error ? null : info.data.version || info.data.etag;
+  const digest = createHash("sha256").update(
+    JSON.stringify([bucket, objectName, options]),
+  );
+  let etag = objectVersion
+    ? `"${digest.update(objectVersion).digest("hex")}"`
+    : null;
+  const responseHeaders = () => ({
     "Cache-Control": "private, max-age=300",
     Vary: "Cookie, x-acting-fursona-id",
-    ETag: etag,
+    ETag: etag ?? "",
     "X-Content-Type-Options": "nosniff",
-  };
-  if (request.headers.get("if-none-match") === etag)
-    return new Response(null, { status: 304, headers });
-  const resize = options !== null;
-  let body: Blob = data;
-  if (resize) {
+  });
+  const matches = () =>
+    etag === request.headers.get("if-none-match") && etag !== null;
+
+  if (matches())
+    return new Response(null, { status: 304, headers: responseHeaders() });
+  if (options && etag) {
     const cached = derivatives.get(etag);
     if (cached) {
-      body = new Blob([cached]);
-    } else {
-      if (transforming >= 4)
-        return new Response(null, {
-          status: 429,
-          headers: { "Retry-After": "2", "Cache-Control": "no-store" },
-        });
-      transforming += 1;
-      try {
-        // Animated uploads use a still thumbnail; full originals remain available.
-        const transformed = await sharp(source, {
-          limitInputPixels: MAX_IMAGE_PIXELS,
-          animated: false,
-        })
-          .rotate()
-          .resize({ width: options.width, withoutEnlargement: true })
-          .webp({ quality: options.quality })
-          .toBuffer();
-        const bytes = new Uint8Array(transformed);
-        if (bytes.byteLength <= CACHE_BYTES) {
-          while (
-            cachedBytes + bytes.byteLength > CACHE_BYTES &&
-            derivatives.size
-          ) {
-            const first = derivatives.keys().next().value!;
-            cachedBytes -= derivatives.get(first)!.byteLength;
-            derivatives.delete(first);
-          }
-          cachedBytes -= derivatives.get(etag)?.byteLength ?? 0;
-          derivatives.set(etag, bytes);
-          cachedBytes += bytes.byteLength;
-        }
-        body = new Blob([bytes]);
-      } catch {
-        return notFound("Media not found");
-      } finally {
-        transforming -= 1;
-      }
+      return new Response(new Blob([cached]), {
+        headers: { ...responseHeaders(), "Content-Type": "image/webp" },
+      });
     }
   }
 
-  return new Response(body, {
-    headers: {
-      ...headers,
-      "Content-Type": resize
-        ? "image/webp"
-        : data.type || "application/octet-stream",
-    },
-  });
+  const { data, error } = await storage.download(objectName);
+  if (error || !data) return notFound("Media not found");
+  if (data.size > MAX_IMAGE_SIZE_BYTES)
+    return badRequest("Image exceeds size limit");
+
+  let source: Buffer | undefined;
+  if (!etag || options) source = Buffer.from(await data.arrayBuffer());
+  if (!etag && source) {
+    etag = `"${digest.update(source).digest("hex")}"`;
+    if (matches())
+      return new Response(null, { status: 304, headers: responseHeaders() });
+  }
+
+  if (!options) {
+    return new Response(data, {
+      headers: {
+        ...responseHeaders(),
+        "Content-Type": data.type || "application/octet-stream",
+      },
+    });
+  }
+
+  const cached = derivatives.get(etag!);
+  if (cached) {
+    return new Response(new Blob([cached]), {
+      headers: { ...responseHeaders(), "Content-Type": "image/webp" },
+    });
+  }
+  if (transforming >= 4) {
+    return new Response(null, {
+      status: 429,
+      headers: { "Retry-After": "2", "Cache-Control": "no-store" },
+    });
+  }
+  transforming++;
+  try {
+    // Animated uploads use a still thumbnail; full originals remain available.
+    const transformed = await sharp(source!, {
+      limitInputPixels: MAX_IMAGE_PIXELS,
+      animated: false,
+    })
+      .rotate()
+      .resize({ width: options.width, withoutEnlargement: true })
+      .webp({ quality: options.quality })
+      .toBuffer();
+    const bytes = new Uint8Array(transformed);
+    if (bytes.byteLength <= CACHE_BYTES && !derivatives.has(etag!)) {
+      while (cachedBytes + bytes.byteLength > CACHE_BYTES && derivatives.size) {
+        const first = derivatives.keys().next().value!;
+        cachedBytes -= derivatives.get(first)!.byteLength;
+        derivatives.delete(first);
+      }
+      derivatives.set(etag!, bytes);
+      cachedBytes += bytes.byteLength;
+    }
+    return new Response(new Blob([bytes]), {
+      headers: { ...responseHeaders(), "Content-Type": "image/webp" },
+    });
+  } catch {
+    return notFound("Media not found");
+  } finally {
+    transforming--;
+  }
 }

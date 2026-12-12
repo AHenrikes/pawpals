@@ -53,7 +53,6 @@ import useAchievement from "@/hooks/useAchievement";
 const profileThemeLabels = {
   light: "Light",
   dark: "Dark",
-  app: "Match app theme",
 } as const;
 
 type SettingsProfileProps = {
@@ -210,8 +209,8 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
     currentFursona.visibility ?? "public",
   );
 
-  const [profileTheme, setProfileTheme] = useState<"light" | "dark" | "app">(
-    currentFursona.profile_theme ?? "dark",
+  const [profileTheme, setProfileTheme] = useState<"light" | "dark">(
+    currentFursona.profile_theme === "light" ? "light" : "dark",
   );
 
   const [socialLinks, setSocialLinks] = useState<ProfileSocialLink[]>(
@@ -243,7 +242,7 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
   const resetProfile = () => {
     resetForms();
     setVisibility(currentFursona.visibility ?? "public");
-    setProfileTheme(currentFursona.profile_theme ?? "dark");
+    setProfileTheme(currentFursona.profile_theme === "light" ? "light" : "dark");
     setSocialLinks(currentFursona.social_links ?? []);
     setShowEvents(currentFursona.show_events ?? true);
     setShowCommunities(currentFursona.show_communities ?? true);
@@ -255,7 +254,7 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
     if (formFursonaId.current === currentFursona.id) return;
     formFursonaId.current = currentFursona.id;
     setVisibility(currentFursona.visibility ?? "public");
-    setProfileTheme(currentFursona.profile_theme ?? "dark");
+    setProfileTheme(currentFursona.profile_theme === "light" ? "light" : "dark");
     setSocialLinks(currentFursona.social_links ?? []);
     setShowEvents(currentFursona.show_events ?? true);
     setShowCommunities(currentFursona.show_communities ?? true);
@@ -669,10 +668,10 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
           <SettingsSection
             anchor="profile-theme"
             title="Profile theme"
-            description="Choose a fixed look or match each visitor's app theme. This setting is saved with your fursona."
+            description="Choose a light or dark theme for this fursona’s profile."
           >
             <div className="flex gap-2">
-              {(["light", "dark", "app"] as const).map((theme) => (
+              {(["light", "dark"] as const).map((theme) => (
                 <Button
                   key={theme}
                   aria-pressed={profileTheme === theme}

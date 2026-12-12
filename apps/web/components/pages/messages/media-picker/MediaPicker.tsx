@@ -33,9 +33,9 @@ export default function MediaPicker({
         <Button
           type="button"
           size="icon"
-          variant="ghost"
+          variant="none"
           aria-label="Choose emoji, sticker, or GIF"
-          className="size-11 shrink-0"
+          className="size-11 shrink-0 hover:text-text"
         >
           <Smile />
         </Button>
@@ -46,8 +46,7 @@ export default function MediaPicker({
         align="start"
         className="mb-4 w-[min(22rem,calc(100vw-2rem))] space-y-2 p-2"
       >
-        <div
-          role="group"
+        <fieldset
           aria-label="Message attachment type"
           className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1"
         >
@@ -73,7 +72,7 @@ export default function MediaPicker({
               {label}
             </Button>
           ))}
-        </div>
+        </fieldset>
 
         <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-text-muted focus-within:ring-2 focus-within:ring-primary">
           <Search aria-hidden="true" className="size-4 shrink-0" />

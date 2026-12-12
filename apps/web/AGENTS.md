@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+
+## Application boundaries
+
+- Use local Next.js documentation for the installed version and the
+  [root instructions](../../AGENTS.md) for product design and verification.
+- Pages are server components by default. Keep browser state and interactivity
+  in client components and use a fresh server Supabase client per request.
+- Profiles and member features require authentication. The Supabase proxy owns
+  the public allowlist. The web proxy handles the `/@username` route alias.
+- Resolve conversation access and participant details from the authenticated API.
+  Keep private responses out of shared caches.
+- Link to routes that exist. Use approved product and policy copy.

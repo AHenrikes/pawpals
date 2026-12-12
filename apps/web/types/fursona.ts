@@ -16,10 +16,9 @@ export type FursonaTypes = {
   avatar_url: string | null;
   banner_url: string | null;
   visibility: ProfileVisibility;
-  profile_theme?: "light" | "dark" | "app";
+  profile_theme?: "light" | "dark";
   featured_achievements?: ProfileAchievement[];
   social_links?: ProfileSocialLink[];
-  show_reputation?: boolean;
   show_events?: boolean;
   show_communities?: boolean;
   last_username_change_at?: Date;
@@ -58,10 +57,9 @@ export type FursonaProfile = {
   avatar_url: string | null;
   banner_url: string | null;
   visibility?: ProfileVisibility;
-  profile_theme?: "light" | "dark" | "app";
+  profile_theme?: "light" | "dark";
   featured_achievements?: ProfileAchievement[];
   social_links?: ProfileSocialLink[];
-  show_reputation?: boolean; /* reputation is not hidable */
   show_events?: boolean;
   show_communities?: boolean;
   created_at: Date;
