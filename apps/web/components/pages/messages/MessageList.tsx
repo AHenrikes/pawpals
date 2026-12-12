@@ -90,12 +90,15 @@ export default function MessageList({
         }
 
         return (
-          <li key={message.id}>
+          <li key={message.id} data-message-date={message.created_at}>
             {startsDay && (
               <div className="my-4 text-center">
-                <span className="rounded-full bg-foreground/10 px-3 py-1 text-xs font-medium text-text-muted backdrop-blur">
+                <time
+                  dateTime={message.created_at}
+                  className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-text-muted backdrop-blur"
+                >
                   {day(message.created_at)}
-                </span>
+                </time>
               </div>
             )}
 

@@ -14,13 +14,28 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
   minute: "2-digit",
 });
-const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const inboxDateFormat = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
 });
 const time = (date: string) => timeFormat.format(new Date(date));
-const day = (date: string) => dayFormat.format(new Date(date));
+const day = (date: string) => {
+  const value = new Date(date);
+  const now = new Date();
+  const calendarDay = (d: Date) =>
+    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const age = (calendarDay(now) - calendarDay(value)) / 86_400_000;
+  if (age === 0) return "Today";
+  if (age === 1) return "Yesterday";
+  if (age > 1 && age < 7)
+    return value.toLocaleDateString("en-US", { weekday: "long" });
+  return value.toLocaleDateString(
+    "en-US",
+    value.getFullYear() === now.getFullYear()
+      ? { month: "long", day: "numeric" }
+      : { month: "numeric", day: "numeric", year: "numeric" },
+  );
+};
 const listTime = (date: string) =>
   new Date(date).toDateString() === new Date().toDateString()
     ? time(date)

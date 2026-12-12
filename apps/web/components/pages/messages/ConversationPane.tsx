@@ -61,6 +61,28 @@ function ConversationView({
   setDraft,
 }: Omit<ConversationPaneProps, "chatError"> & { selected: Conversation }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [scrollDate, setScrollDate] = useState<string | null>(null);
+  const scrollIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (scrollIdle.current) clearTimeout(scrollIdle.current);
+    },
+    [],
+  );
+  const handleHistoryScroll = (event: UIEvent<HTMLDivElement>) => {
+    onMessagesScroll(event);
+    const scroller = event.currentTarget;
+    const top = scroller.getBoundingClientRect().top;
+    const rows = scroller.querySelectorAll<HTMLElement>("[data-message-date]");
+    for (const row of rows) {
+      if (row.getBoundingClientRect().bottom > top) {
+        setScrollDate(row.dataset.messageDate ?? null);
+        break;
+      }
+    }
+    if (scrollIdle.current) clearTimeout(scrollIdle.current);
+    scrollIdle.current = setTimeout(() => setScrollDate(null), 700);
+  };
   const reducedMotion = useReducedMotion();
   const newest = messages.at(-1);
   const ownId = currentFursona?.id;
@@ -118,40 +140,53 @@ function ConversationView({
             </TypographyP>
           )}
 
-          <section
-            ref={setMessageScroller}
-            onScroll={onMessagesScroll}
-            className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
-            aria-label="Message history"
-          >
-            {hasOlderMessages && (
-              <div className="p-3 text-center">
-                <Button
-                  variant="outline"
-                  className="min-h-11"
-                  disabled={olderLoading}
-                  onClick={() =>
-                    void loadOlderMessages().catch((error: unknown) =>
-                      toast.error(getErrorMessage(error)),
-                    )
-                  }
-                >
-                  {olderLoading
-                    ? "Loading older messages…"
-                    : "Load older messages"}
-                </Button>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {scrollDate && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center"
+              >
+                <time className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-text-muted shadow-sm">
+                  {day(scrollDate)}
+                </time>
               </div>
             )}
 
-            <MessageList
-              selected={selected}
-              messages={messages}
-              messagesLoading={messagesLoading}
-              currentFursona={currentFursona}
-              day={day}
-              time={time}
-            />
-          </section>
+            <section
+              ref={setMessageScroller}
+              onScroll={handleHistoryScroll}
+              className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
+              aria-label="Message history"
+            >
+              {hasOlderMessages && (
+                <div className="p-3 text-center">
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={olderLoading}
+                    onClick={() =>
+                      void loadOlderMessages().catch((error: unknown) =>
+                        toast.error(getErrorMessage(error)),
+                      )
+                    }
+                  >
+                    {olderLoading
+                      ? "Loading older messages…"
+                      : "Load older messages"}
+                  </Button>
+                </div>
+              )}
+
+              <MessageList
+                selected={selected}
+                messages={messages}
+                messagesLoading={messagesLoading}
+                currentFursona={currentFursona}
+                day={day}
+                time={time}
+              />
+            </section>
+          </div>
 
           {requestReceived && (
             <Card
