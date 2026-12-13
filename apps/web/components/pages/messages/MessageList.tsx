@@ -110,6 +110,7 @@ export default function MessageList({
               showSenderName={isGroup && !mine && startsSenderRun}
               showAvatar={isGroup && endsSenderRun}
               timestamp={time(message.created_at)}
+              animateOnEntry={index === messages.length - 1}
             />
           </li>
         );

@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { cn } from "@repo/ui/lib/utils";
 import {
   Message,
@@ -9,6 +8,7 @@ import {
 } from "@repo/ui/message";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import MessageBubble from "./MessageBubble";
+import { getMessageBodyInfo } from "./media-picker/EmojiProvider";
 import type { Message as ChatMessage } from "./useMessagesPage";
 
 export default function MessageRow({
@@ -19,6 +19,7 @@ export default function MessageRow({
   showSenderName,
   showAvatar,
   timestamp,
+  animateOnEntry = false,
 }: Readonly<{
   message: ChatMessage;
   mine: boolean;
@@ -27,7 +28,12 @@ export default function MessageRow({
   showSenderName: boolean;
   showAvatar: boolean;
   timestamp: string;
+  animateOnEntry?: boolean;
 }>) {
+  const isMedia = /^https:\/\/static\d*\.klipy\.com\//i.test(
+    message.body.trim(),
+  );
+  const isEmojiOnly = !isMedia && getMessageBodyInfo(message.body).emojiOnly;
   return (
     <Message align={mine ? "end" : "start"}>
       <MessageAvatar
@@ -61,16 +67,11 @@ export default function MessageRow({
           mine={mine}
           timestamp={timestamp}
           timestampDate={message.created_at}
+          animateOnEntry={animateOnEntry}
         />
-        {!/^https:\/\/static\d*\.klipy\.com\//i.test(message.body.trim()) && (
+        {!isMedia && !isEmojiOnly && (
           <MessageFooter className="gap-1 text-text-muted">
             <time dateTime={message.created_at}>{timestamp}</time>
-            {mine && (
-              <>
-                <span className="sr-only">Sent</span>
-                <Check aria-hidden="true" className="size-3.5" />
-              </>
-            )}
           </MessageFooter>
         )}
       </MessageContent>

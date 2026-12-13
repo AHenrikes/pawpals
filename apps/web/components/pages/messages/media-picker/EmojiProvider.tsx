@@ -225,19 +225,44 @@ export const getMessageBodyInfo = (body: string) => {
 export function Emoji({
   value,
   className,
-}: Readonly<{ value: string; className: string }>) {
+  animateOnEntry = false,
+}: Readonly<{
+  value: string;
+  className: string;
+  animateOnEntry?: boolean;
+}>) {
   const { reduceMotion } = useAppPreferences();
   const [hovered, setHovered] = useState(false);
+  const [manualPlaying, setManualPlaying] = useState(false);
+  const [entryPlaying, setEntryPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const animate = hovered && !reduceMotion && !failed;
+  useEffect(() => {
+    if (!animateOnEntry || reduceMotion) return;
+    setEntryPlaying(true);
+    const timer = window.setTimeout(() => setEntryPlaying(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [animateOnEntry, reduceMotion]);
+  const animate =
+    !failed && (hovered || manualPlaying || (entryPlaying && !reduceMotion));
   return (
-    <span
+    <button
+      type="button"
+      aria-label={
+        animate ? `Pause ${value} animation` : `Play ${value} animation`
+      }
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHovered(true);
       }}
       onPointerLeave={() => setHovered(false)}
+      onClick={() => setManualPlaying((current) => !current)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          setManualPlaying((current) => !current);
+        }
+      }}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center align-middle leading-none",
+        "inline-flex shrink-0 items-center justify-center align-middle leading-none focus:outline-2 focus:outline-offset-2 focus:outline-primary",
         className,
       )}
     >
@@ -250,14 +275,14 @@ export function Emoji({
             alt={value}
             width={80}
             height={80}
-            className="size-full object-contain"
+            className="block size-full object-contain"
             onError={() => setFailed(true)}
           />
         </>
       ) : (
         value
       )}
-    </span>
+    </button>
   );
 }
 
@@ -327,8 +352,7 @@ export function EmojiProvider({ search, onSelect }: MediaPickerProviderProps) {
 
   return (
     <>
-      <div
-        role="group"
+      <fieldset
         aria-label="Emoji categories"
         className="flex gap-1 overflow-x-auto pb-1"
       >
@@ -348,7 +372,7 @@ export function EmojiProvider({ search, onSelect }: MediaPickerProviderProps) {
             {category}
           </Button>
         ))}
-      </div>
+      </fieldset>
 
       {visibleEmojis.length ? (
         <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto">

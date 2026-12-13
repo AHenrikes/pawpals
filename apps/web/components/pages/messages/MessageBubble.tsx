@@ -32,7 +32,7 @@ function SharedMedia({
   return (
     <button
       type="button"
-      className="group/media relative inline-flex max-w-full touch-manipulation rounded-xl focus:outline-2 focus:outline-offset-2 focus:outline-primary"
+      className="group/media relative inline-flex max-w-full pb-1.5 touch-manipulation rounded-xl focus:outline-2 focus:outline-offset-2 focus:outline-primary"
       aria-label={playing ? "Pause shared media" : "Play shared media"}
       onPointerEnter={() => setHovering(true)}
       onPointerLeave={() => setHovering(false)}
@@ -54,10 +54,11 @@ function SharedMedia({
           Media paused — {isMobile ? "tap to play" : "hover to play"}
         </div>
       )}
+
       <time
         dateTime={timestampDate}
         className={cn(
-          "pointer-events-none absolute bottom-1 rounded-full bg-secondary py-1 px-2 text-[10px] leading-none text-text",
+          "pointer-events-none absolute bottom-1 rounded-full bg-secondary/60 py-1.5 px-2 text-[10px] backdrop-blur-xl leading-none text-text",
           mine ? "right-1" : "left-1",
         )}
       >
@@ -71,7 +72,10 @@ function MessageText({
   parts,
   emojiCount,
   emojiOnly,
-}: Readonly<ReturnType<typeof getMessageBodyInfo>>) {
+  animateOnEntry,
+}: Readonly<
+  ReturnType<typeof getMessageBodyInfo> & { animateOnEntry?: boolean }
+>) {
   let emojiClassName = "size-5 text-xl";
   if (emojiOnly) {
     if (emojiCount === 1) emojiClassName = "size-20 text-7xl";
@@ -92,6 +96,7 @@ function MessageText({
             key={`${part}-${index}`}
             value={part}
             className={emojiClassName}
+            animateOnEntry={animateOnEntry}
           />
         ) : (
           part
@@ -106,11 +111,13 @@ export default function MessageBubble({
   mine,
   timestamp,
   timestampDate,
+  animateOnEntry = false,
 }: Readonly<{
   body: string;
   mine: boolean;
   timestamp: string;
   timestampDate: string;
+  animateOnEntry?: boolean;
 }>) {
   const trimmedBody = body.trim();
   const text = klipyMediaPattern.test(trimmedBody)
@@ -129,13 +136,23 @@ export default function MessageBubble({
   return (
     <Bubble variant={variant} className="max-w-full">
       <BubbleContent
-        className={cn(
-          "overflow-visible wrap-anywhere",
-          bubbleContentClassName,
-        )}
+        className={cn("overflow-visible wrap-anywhere", bubbleContentClassName)}
       >
         {text ? (
-          <MessageText {...text} />
+          <div className={cn("relative", text.emojiOnly && "inline-flex pb-4")}>
+            <MessageText {...text} animateOnEntry={animateOnEntry} />
+            {text.emojiOnly && (
+              <time
+                dateTime={timestampDate}
+                className={cn(
+                  "pointer-events-none absolute bottom-0 rounded-full bg-secondary/60 py-1 px-2 text-[10px] backdrop-blur-xl leading-none text-text",
+                  mine ? "right-0" : "left-0",
+                )}
+              >
+                {timestamp}
+              </time>
+            )}
+          </div>
         ) : (
           <SharedMedia
             url={trimmedBody}
