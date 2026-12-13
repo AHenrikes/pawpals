@@ -108,7 +108,7 @@ export default function MessageList({
               senderName={senderName}
               senderAvatarUrl={senderAvatarUrl}
               showSenderName={isGroup && !mine && startsSenderRun}
-              showAvatar={endsSenderRun}
+              showAvatar={isGroup && endsSenderRun}
               timestamp={time(message.created_at)}
             />
           </li>

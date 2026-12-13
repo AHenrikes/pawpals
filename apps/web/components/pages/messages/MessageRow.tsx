@@ -56,17 +56,23 @@ export default function MessageRow({
           {mine ? "You" : senderName}
         </MessageHeader>
 
-        <MessageBubble body={message.body} mine={mine} />
-
-        <MessageFooter className="gap-1 text-text-muted">
-          <time dateTime={message.created_at}>{timestamp}</time>
-          {mine && (
-            <>
-              <span className="sr-only">Sent</span>
-              <Check aria-hidden="true" className="size-3.5" />
-            </>
-          )}
-        </MessageFooter>
+        <MessageBubble
+          body={message.body}
+          mine={mine}
+          timestamp={timestamp}
+          timestampDate={message.created_at}
+        />
+        {!/^https:\/\/static\d*\.klipy\.com\//i.test(message.body.trim()) && (
+          <MessageFooter className="gap-1 text-text-muted">
+            <time dateTime={message.created_at}>{timestamp}</time>
+            {mine && (
+              <>
+                <span className="sr-only">Sent</span>
+                <Check aria-hidden="true" className="size-3.5" />
+              </>
+            )}
+          </MessageFooter>
+        )}
       </MessageContent>
     </Message>
   );

@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { useState } from "react";
-import { Button } from "@repo/ui/button";
 import { Bubble, BubbleContent } from "@repo/ui/bubble";
 import { cn } from "@repo/ui/lib/utils";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
@@ -9,29 +8,37 @@ import {
   emojiTokenPattern,
   getMessageBodyInfo,
 } from "./media-picker/EmojiProvider";
+import useIsMobile from "@/hooks/useIsMobile";
 
 const klipyMediaPattern = /^https:\/\/static\d*\.klipy\.com\//i;
 
-function SharedMedia({ url }: Readonly<{ url: string }>) {
+function SharedMedia({
+  url,
+  timestamp,
+  timestampDate,
+  mine,
+}: Readonly<{
+  url: string;
+  timestamp: string;
+  timestampDate: string;
+  mine: boolean;
+}>) {
   const { reduceMotion } = useAppPreferences();
-  const [playing, setPlaying] = useState(false);
-
-  if (reduceMotion) {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        Open shared GIF or sticker (animated)
-      </a>
-    );
-  }
+  const isMobile = useIsMobile();
+  const [paused, setPaused] = useState(reduceMotion);
+  const [hovering, setHovering] = useState(false);
+  const playing = !paused || hovering;
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      {playing && (
+    <button
+      type="button"
+      className="group/media relative inline-flex max-w-full touch-manipulation rounded-xl focus:outline-2 focus:outline-offset-2 focus:outline-primary"
+      aria-label={playing ? "Pause shared media" : "Play shared media"}
+      onPointerEnter={() => setHovering(true)}
+      onPointerLeave={() => setHovering(false)}
+      onClick={() => setPaused((current) => !current)}
+    >
+      {playing ? (
         <Image
           unoptimized
           referrerPolicy="no-referrer"
@@ -39,19 +46,24 @@ function SharedMedia({ url }: Readonly<{ url: string }>) {
           width={256}
           height={256}
           decoding="async"
-          alt="Shared sticker or GIF"
-          className="aspect-square w-64 max-w-full rounded-xl object-contain"
+          alt="Shared sticker or GIF; tap to pause or play"
+          className="aspect-square w-48 max-w-[min(70vw,12rem)] rounded-xl object-contain sm:w-56 sm:max-w-56"
         />
+      ) : (
+        <div className="flex aspect-square w-48 max-w-[min(70vw,12rem)] items-center justify-center rounded-xl bg-secondary px-3 text-center text-xs text-text-muted underline sm:w-56 sm:max-w-56">
+          Media paused — {isMobile ? "tap to play" : "hover to play"}
+        </div>
       )}
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-11 whitespace-normal"
-        onClick={() => setPlaying((current) => !current)}
+      <time
+        dateTime={timestampDate}
+        className={cn(
+          "pointer-events-none absolute bottom-1 rounded-full bg-secondary py-1 px-2 text-[10px] leading-none text-text",
+          mine ? "right-1" : "left-1",
+        )}
       >
-        {playing ? "Stop animation" : "Play shared GIF or sticker"}
-      </Button>
-    </div>
+        {timestamp}
+      </time>
+    </button>
   );
 }
 
@@ -92,23 +104,46 @@ function MessageText({
 export default function MessageBubble({
   body,
   mine,
-}: Readonly<{ body: string; mine: boolean }>) {
+  timestamp,
+  timestampDate,
+}: Readonly<{
+  body: string;
+  mine: boolean;
+  timestamp: string;
+  timestampDate: string;
+}>) {
   const trimmedBody = body.trim();
   const text = klipyMediaPattern.test(trimmedBody)
     ? null
     : getMessageBodyInfo(body);
   const frameless = text === null || text.emojiOnly;
-  const variant = frameless ? "ghost" : mine ? "default" : "outline";
+
+  let variant: "outline" | "ghost" | "default" = "outline";
+  if (frameless) variant = "ghost";
+  else if (mine) variant = "default";
+
+  let bubbleContentClassName = "rounded-bl-md";
+  if (frameless) bubbleContentClassName = "border-0";
+  else if (mine) bubbleContentClassName = "rounded-br-md";
 
   return (
     <Bubble variant={variant} className="max-w-full">
       <BubbleContent
         className={cn(
           "overflow-visible wrap-anywhere",
-          frameless ? "border-0" : mine ? "rounded-br-md" : "rounded-bl-md",
+          bubbleContentClassName,
         )}
       >
-        {text ? <MessageText {...text} /> : <SharedMedia url={trimmedBody} />}
+        {text ? (
+          <MessageText {...text} />
+        ) : (
+          <SharedMedia
+            url={trimmedBody}
+            timestamp={timestamp}
+            timestampDate={timestampDate}
+            mine={mine}
+          />
+        )}
       </BubbleContent>
     </Bubble>
   );
