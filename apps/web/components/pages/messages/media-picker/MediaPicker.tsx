@@ -43,8 +43,9 @@ export default function MediaPicker({
 
       <PopoverContent
         side="top"
-        align="start"
-        className="mb-4 w-[min(22rem,calc(100vw-2rem))] space-y-2 p-2"
+        align="end"
+        collisionPadding={8}
+        className="mb-4 h-96 max-h-[var(--radix-popover-content-available-height)] w-[min(22rem,calc(100vw-1rem))] min-w-0 max-w-[calc(100vw-1rem)] overflow-hidden p-2"
       >
         <fieldset
           aria-label="Message attachment type"
@@ -85,15 +86,17 @@ export default function MediaPicker({
           />
         </label>
 
-        {tab === "emoji" && (
-          <EmojiProvider search={search} onSelect={selectMedia} />
-        )}
-        {tab === "stickers" && (
-          <StickerProvider search={search} onSelect={selectMedia} />
-        )}
-        {tab === "gifs" && (
-          <GifProvider search={search} onSelect={selectMedia} />
-        )}
+        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+          {tab === "emoji" && (
+            <EmojiProvider search={search} onSelect={selectMedia} />
+          )}
+          {tab === "stickers" && (
+            <StickerProvider search={search} onSelect={selectMedia} />
+          )}
+          {tab === "gifs" && (
+            <GifProvider search={search} onSelect={selectMedia} />
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

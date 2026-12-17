@@ -41,6 +41,7 @@ export type Message = {
   body: string;
   created_at: string;
   sender_name?: string;
+  sender_avatar_url?: string | null;
 };
 
 function createMessageId() {

@@ -451,7 +451,7 @@ function GroupInfoAside({
   };
 
   return (
-    <Card className="min-w-0">
+    <Card className="flex min-h-full min-w-0 flex-col">
       <CardHeader className="flex min-h-16 items-center justify-between gap-2 px-2">
         <TypographyP className="font-semibold">Group info</TypographyP>
 
@@ -503,7 +503,7 @@ function GroupInfoAside({
       )}
 
       {!loading && !loadError && (
-        <CardContent className="flex flex-col justify-between p-2 space-y-4">
+        <CardContent className="flex min-h-0 flex-1 flex-col justify-between space-y-4 p-2">
           <div className="space-y-4">
             <div className="grid place-content-center gap-2">
               <Avatar
@@ -520,7 +520,9 @@ function GroupInfoAside({
               </Avatar>
 
               <div className="text-center">
-                <TypographyH2 className="wrap-anywhere">{groupName}</TypographyH2>
+                <TypographyH2 className="wrap-anywhere">
+                  {groupName}
+                </TypographyH2>
                 <TypographySmall className="text-text-muted">
                   {group?.members.length ?? conversation.member_count ?? 0}{" "}
                   members
@@ -529,7 +531,10 @@ function GroupInfoAside({
             </div>
 
             {editing && isOwner && (
-              <form onSubmit={saveGroupName} className="flex items-center gap-2">
+              <form
+                onSubmit={saveGroupName}
+                className="flex items-center gap-2"
+              >
                 <label htmlFor="group-name" className="sr-only">
                   Group name
                 </label>

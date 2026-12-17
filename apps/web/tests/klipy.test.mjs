@@ -47,6 +47,7 @@ function handler(rpcError, upstreamStatus = 200) {
     fetch: async (url) => {
       fetched++;
       assert.equal(new URL(url).searchParams.get("locale"), "us");
+      assert.equal(new URL(url).searchParams.get("format_filter"), "gif,webp");
       return Response.json(
         {
           data: {

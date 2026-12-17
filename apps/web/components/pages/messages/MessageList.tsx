@@ -120,7 +120,7 @@ export default function MessageList({
                 if (mine) {
                   senderAvatarUrl = currentFursona.avatar_url;
                 } else if (isGroup) {
-                  senderAvatarUrl = null;
+                  senderAvatarUrl = message.sender_avatar_url ?? null;
                 } else {
                   senderAvatarUrl = selected.avatar_url;
                 }

@@ -226,10 +226,12 @@ export function Emoji({
   value,
   className,
   animateOnEntry = false,
+  interactive = true,
 }: Readonly<{
   value: string;
   className: string;
   animateOnEntry?: boolean;
+  interactive?: boolean;
 }>) {
   const { reduceMotion } = useAppPreferences();
   const [hovered, setHovered] = useState(false);
@@ -244,28 +246,16 @@ export function Emoji({
   }, [animateOnEntry, reduceMotion]);
   const animate =
     !failed && (hovered || manualPlaying || (entryPlaying && !reduceMotion));
-  return (
-    <button
-      type="button"
-      aria-label={
-        animate ? `Pause ${value} animation` : `Play ${value} animation`
-      }
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setHovered(true);
-      }}
-      onPointerLeave={() => setHovered(false)}
-      onClick={() => setManualPlaying((current) => !current)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          setManualPlaying((current) => !current);
-        }
-      }}
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center align-middle leading-none focus:outline-2 focus:outline-offset-2 focus:outline-primary",
-        className,
-      )}
-    >
+  let ariaLabel: string | undefined;
+  if (!interactive) {
+    ariaLabel = undefined;
+  } else if (animate) {
+    ariaLabel = `Pause ${value} animation`;
+  } else {
+    ariaLabel = `Play ${value} animation`;
+  }
+  const emojiContent = (
+    <>
       {/* Native Unicode is the zero-download default; animation is hover-only. */}
       {animate ? (
         <>
@@ -282,6 +272,33 @@ export function Emoji({
       ) : (
         value
       )}
+    </>
+  );
+
+  const emojiClassName = cn(
+    "inline-flex shrink-0 items-center justify-center align-middle leading-none focus:outline-2 focus:outline-offset-2 focus:outline-primary",
+    className,
+  );
+
+  if (!interactive) {
+    return <span className={emojiClassName}>{emojiContent}</span>;
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onClick={() => setManualPlaying((current) => !current)}
+      className={cn(
+        emojiClassName,
+        "cursor-pointer border-0 bg-transparent p-0",
+      )}
+    >
+      {emojiContent}
     </button>
   );
 }
@@ -303,7 +320,7 @@ export function SelectEmojiButton({
       onClick={() => onSelect(value)}
       className="min-h-11 rounded-lg p-2 text-2xl hover:bg-secondary"
     >
-      <Emoji value={value} className={className} />
+      <Emoji value={value} className={className} interactive={false} />
     </Button>
   );
 }
@@ -351,10 +368,10 @@ export function EmojiProvider({ search, onSelect }: MediaPickerProviderProps) {
   };
 
   return (
-    <>
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2">
       <fieldset
         aria-label="Emoji categories"
-        className="flex gap-1 overflow-x-auto pb-1"
+        className="flex w-full min-w-0 max-w-full shrink-0 gap-1 overflow-x-auto overflow-y-hidden pb-1 scrollbar-hide"
       >
         {emojiCategoryNames.map((category) => (
           <Button
@@ -375,7 +392,7 @@ export function EmojiProvider({ search, onSelect }: MediaPickerProviderProps) {
       </fieldset>
 
       {visibleEmojis.length ? (
-        <div className="grid max-h-56 grid-cols-6 gap-1 overflow-y-auto">
+        <div className="grid min-h-0 flex-1 content-start grid-cols-6 gap-1 overflow-y-auto scrollbar-hide">
           {visibleEmojis.map((value) => (
             <SelectEmojiButton
               key={value}
@@ -389,6 +406,6 @@ export function EmojiProvider({ search, onSelect }: MediaPickerProviderProps) {
           No emojis found
         </TypographySmall>
       )}
-    </>
+    </div>
   );
 }

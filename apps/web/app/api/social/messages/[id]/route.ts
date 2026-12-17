@@ -60,6 +60,30 @@ export const GET = withUser(
     if (error?.code === "42501") return badRequest("Conversation unavailable.");
     if (error) return serverError(error.message);
     if (!data?.conversation) return badRequest("Conversation unavailable.");
+    if (groupId && Array.isArray(data.messages)) {
+      const { data: groupInfo, error: groupInfoError } = await supabase
+        .schema("social")
+        .rpc("message_group_info", {
+          p_actor: actor,
+          p_group: groupId,
+        });
+      if (!groupInfoError && groupInfo) {
+        const avatars = new Map(
+          (groupInfo.members ?? []).map(
+            (member: { id: string; avatarUrl?: string | null }) => [
+              member.id,
+              member.avatarUrl ?? null,
+            ],
+          ),
+        );
+        data.messages = data.messages.map(
+          (message: { sender_fursona_id: string }) => ({
+            ...message,
+            sender_avatar_url: avatars.get(message.sender_fursona_id) ?? null,
+          }),
+        );
+      }
+    }
     return okNoStore(data);
   },
 );

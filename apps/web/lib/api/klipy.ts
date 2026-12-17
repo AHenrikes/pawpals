@@ -124,7 +124,7 @@ export function klipySearch(kind: "gifs" | "stickers") {
       customer_id: user.id,
       locale: "us",
       content_filter: "medium",
-      format_filter: "gif,webp,preview",
+      format_filter: "gif,webp",
     });
     if (query) params.set("q", query);
     try {
