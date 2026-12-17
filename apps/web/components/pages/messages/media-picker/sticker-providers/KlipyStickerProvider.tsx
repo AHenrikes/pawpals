@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { api } from "@/lib/api/api-client";
 import { TypographySmall } from "@repo/ui/typography";
-import type { MediaPickerProviderProps } from "../types";
+import { withMediaPreview, type MediaPickerProviderProps } from "../types";
 
 type KlipySticker = {
   id: string;
   title: string;
   url: string;
+  previewUrl?: string | null;
 };
 
 export function KlipyStickerProvider({
@@ -86,7 +87,12 @@ export function KlipyStickerProvider({
           type="button"
           title={sticker.title}
           aria-label={`Insert ${sticker.title}`}
-          onClick={() => onSelect({ kind: "sticker", value: sticker.url })}
+          onClick={() =>
+            onSelect({
+              kind: "sticker",
+              value: withMediaPreview(sticker.url, sticker.previewUrl),
+            })
+          }
           className="min-h-16 rounded-lg p-1 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
         >
           {/* KLIPY returns GIF/WebP media URLs; this keeps animation in the picker. */}

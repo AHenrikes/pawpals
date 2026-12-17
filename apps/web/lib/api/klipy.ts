@@ -9,7 +9,10 @@ type KlipyItem = {
   slug?: string;
   title?: string;
   file?: Partial<
-    Record<"hd" | "md" | "sm", { gif?: MediaFile; webp?: MediaFile }>
+    Record<
+      "hd" | "md" | "sm",
+      { gif?: MediaFile; webp?: MediaFile; preview?: MediaFile }
+    >
   >;
 };
 type KlipyResponse = {
@@ -33,6 +36,24 @@ function previewUrl(item: KlipyItem) {
           return url.href;
       } catch {}
     }
+  }
+  return null;
+}
+
+function stillUrl(item: KlipyItem) {
+  for (const size of ["sm", "md", "hd"] as const) {
+    const value = item.file?.[size]?.preview?.url;
+    if (!value) continue;
+    try {
+      const url = new URL(value);
+      if (
+        url.protocol === "https:" &&
+        /^static\d*\.klipy\.com$/i.test(url.hostname) &&
+        !url.username &&
+        !url.password
+      )
+        return url.href;
+    } catch {}
   }
   return null;
 }
@@ -103,7 +124,7 @@ export function klipySearch(kind: "gifs" | "stickers") {
       customer_id: user.id,
       locale: "us",
       content_filter: "medium",
-      format_filter: "gif,webp",
+      format_filter: "gif,webp,preview",
     });
     if (query) params.set("q", query);
     try {
@@ -118,6 +139,7 @@ export function klipySearch(kind: "gifs" | "stickers") {
       const payload = (await response.json()) as KlipyResponse;
       const items = (payload.data?.data ?? []).slice(0, 24).flatMap((item) => {
         const url = previewUrl(item);
+        const previewUrlValue = stillUrl(item);
         return url
           ? [
               {
@@ -126,6 +148,7 @@ export function klipySearch(kind: "gifs" | "stickers") {
                 title:
                   item.title ?? `Klipy ${kind === "gifs" ? "GIF" : "sticker"}`,
                 url,
+                previewUrl: previewUrlValue,
               },
             ]
           : [];

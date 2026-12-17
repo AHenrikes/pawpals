@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { useState } from "react";
 import { Bubble, BubbleContent } from "@repo/ui/bubble";
 import { cn } from "@repo/ui/lib/utils";
@@ -8,23 +7,40 @@ import {
   emojiTokenPattern,
   getMessageBodyInfo,
 } from "./media-picker/EmojiProvider";
-import useIsMobile from "@/hooks/useIsMobile";
 
 const klipyMediaPattern = /^https:\/\/static\d*\.klipy\.com\//i;
 
+function getMediaSources(value: string) {
+  const marker = "#pawpals-preview=";
+  const markerIndex = value.indexOf(marker);
+  if (markerIndex < 0) return { url: value, previewUrl: null };
+  const url = value.slice(0, markerIndex);
+  try {
+    return {
+      url,
+      previewUrl: decodeURIComponent(value.slice(markerIndex + marker.length)),
+    };
+  } catch {
+    return { url, previewUrl: null };
+  }
+}
+
 function SharedMedia({
   url,
+  previewUrl,
   timestamp,
   timestampDate,
   mine,
+  showTimestamp,
 }: Readonly<{
   url: string;
+  previewUrl?: string | null;
   timestamp: string;
   timestampDate: string;
   mine: boolean;
+  showTimestamp: boolean;
 }>) {
   const { reduceMotion } = useAppPreferences();
-  const isMobile = useIsMobile();
   const [paused, setPaused] = useState(reduceMotion);
   const [hovering, setHovering] = useState(false);
   const playing = !paused || hovering;
@@ -32,38 +48,40 @@ function SharedMedia({
   return (
     <button
       type="button"
-      className="group/media relative inline-flex max-w-full pb-1.5 touch-manipulation rounded-xl focus:outline-2 focus:outline-offset-2 focus:outline-primary"
+      className="group/media relative inline-flex max-w-full touch-manipulation overflow-hidden rounded-xl focus:outline-2 focus:outline-offset-2 focus:outline-primary/10"
       aria-label={playing ? "Pause shared media" : "Play shared media"}
       onPointerEnter={() => setHovering(true)}
       onPointerLeave={() => setHovering(false)}
       onClick={() => setPaused((current) => !current)}
     >
-      {playing ? (
-        <Image
-          unoptimized
-          referrerPolicy="no-referrer"
-          src={url}
-          width={256}
-          height={256}
-          decoding="async"
-          alt="Shared sticker or GIF; tap to pause or play"
-          className="aspect-square w-48 max-w-[min(70vw,12rem)] rounded-xl object-contain sm:w-56 sm:max-w-56"
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        referrerPolicy="no-referrer"
+        src={playing ? url : (previewUrl ?? url)}
+        alt="Shared sticker or GIF; tap to pause or play"
+        className={cn(
+          "block h-auto max-h-[60vh] w-auto max-w-[min(70vw,24rem)] rounded-xl object-contain sm:max-w-[24rem]",
+          !playing && !previewUrl && "blur-md",
+        )}
+      />
+      {!playing && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-xl bg-background/10 border border-foreground/10 backdrop-blur-md"
         />
-      ) : (
-        <div className="flex aspect-square w-48 max-w-[min(70vw,12rem)] items-center justify-center rounded-xl bg-secondary px-3 text-center text-xs text-text-muted underline sm:w-56 sm:max-w-56">
-          Media paused — {isMobile ? "tap to play" : "hover to play"}
-        </div>
       )}
 
-      <time
-        dateTime={timestampDate}
-        className={cn(
-          "pointer-events-none absolute bottom-1 rounded-full bg-secondary/60 py-1.5 px-2 text-[10px] backdrop-blur-xl leading-none text-text",
-          mine ? "right-1" : "left-1",
-        )}
-      >
-        {timestamp}
-      </time>
+      {showTimestamp && (
+        <time
+          dateTime={timestampDate}
+          className={cn(
+            "pointer-events-none absolute bottom-0.5 bg-secondary/20 rounded-lg py-1.5 px-1.5 text-[10px] backdrop-blur-xl leading-none text-text",
+            mine ? "right-0.5" : "left-0.5",
+          )}
+        >
+          {timestamp}
+        </time>
+      )}
     </button>
   );
 }
@@ -78,7 +96,7 @@ function MessageText({
 >) {
   let emojiClassName = "size-5 text-xl";
   if (emojiOnly) {
-    if (emojiCount === 1) emojiClassName = "size-20 text-7xl";
+    if (emojiCount === 1) emojiClassName = "size-[86px] text-7xl";
     else if (emojiCount === 2) emojiClassName = "size-14 text-5xl";
     else emojiClassName = "size-9 text-3xl";
   }
@@ -112,40 +130,52 @@ export default function MessageBubble({
   timestamp,
   timestampDate,
   animateOnEntry = false,
+  showTimestamp,
 }: Readonly<{
   body: string;
   mine: boolean;
   timestamp: string;
   timestampDate: string;
   animateOnEntry?: boolean;
+  showTimestamp: boolean;
 }>) {
   const trimmedBody = body.trim();
+  const mediaSources = getMediaSources(trimmedBody);
   const text = klipyMediaPattern.test(trimmedBody)
     ? null
     : getMessageBodyInfo(body);
   const frameless = text === null || text.emojiOnly;
 
-  let variant: "outline" | "ghost" | "default" = "outline";
+  let variant: "secondary" | "ghost" | "default" = "secondary";
   if (frameless) variant = "ghost";
   else if (mine) variant = "default";
 
-  let bubbleContentClassName = "rounded-bl-md";
+  let bubbleContentClassName = "rounded-bl-xs";
   if (frameless) bubbleContentClassName = "border-0";
-  else if (mine) bubbleContentClassName = "rounded-br-md";
+  else if (mine) bubbleContentClassName = "rounded-br-xs";
 
   return (
-    <Bubble variant={variant} className="max-w-full">
+    <Bubble variant={variant} className="max-w-2/3">
       <BubbleContent
-        className={cn("overflow-visible wrap-anywhere", bubbleContentClassName)}
+        className={cn(
+          "px-4 py-1.5 rounded-xl overflow-visible wrap-anywhere",
+          showTimestamp && bubbleContentClassName,
+        )}
       >
         {text ? (
-          <div className={cn("relative", text.emojiOnly && "inline-flex pb-4")}>
+          <div
+            className={cn(
+              "relative",
+              text.emojiOnly && showTimestamp && " pb-4",
+              mine ? "text-end" : "text-start"
+            )}
+          >
             <MessageText {...text} animateOnEntry={animateOnEntry} />
-            {text.emojiOnly && (
+            {text.emojiOnly && showTimestamp && (
               <time
                 dateTime={timestampDate}
                 className={cn(
-                  "pointer-events-none absolute bottom-0 rounded-full bg-secondary/60 py-1 px-2 text-[10px] backdrop-blur-xl leading-none text-text",
+                  "pointer-events-none absolute bottom-0 rounded-full py-1 px-2.5 text-[11.8px] backdrop-blur-xl leading-none text-text",
                   mine ? "right-0" : "left-0",
                 )}
               >
@@ -155,10 +185,12 @@ export default function MessageBubble({
           </div>
         ) : (
           <SharedMedia
-            url={trimmedBody}
+            url={mediaSources.url}
+            previewUrl={mediaSources.previewUrl}
             timestamp={timestamp}
             timestampDate={timestampDate}
             mine={mine}
+            showTimestamp={showTimestamp}
           />
         )}
       </BubbleContent>

@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { Card } from "@repo/ui/card";
+import { MessageGroup } from "@repo/ui/message";
 import { TypographyLead, TypographySmall } from "@repo/ui/typography";
 import type { FursonaTypes } from "@/types/fursona";
 import type { Conversation, Message } from "./useMessagesPage";
@@ -15,6 +16,19 @@ export type MessageListProps = {
   > | null;
   day: (date: string) => string;
   time: (date: string) => string;
+};
+
+const messageGroupWindow = 1 * 60 * 1000;
+const sameMessageGroup = (a: Message | undefined, b: Message | undefined) => {
+  if (!a || !b) return false;
+  return (
+    a.sender_fursona_id === b.sender_fursona_id &&
+    new Date(a.created_at).toDateString() ===
+      new Date(b.created_at).toDateString() &&
+    Math.abs(
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    ) <= messageGroupWindow
+  );
 };
 
 export default function MessageList({
@@ -55,63 +69,78 @@ export default function MessageList({
     );
   }
 
+  const groupedMessages: Array<Array<{ message: Message; index: number }>> = [];
+  messages.forEach((message, index) => {
+    const previous = messages[index - 1];
+    if (!sameMessageGroup(previous, message)) groupedMessages.push([]);
+    groupedMessages.at(-1)?.push({ message, index });
+  });
+
   return (
     <ol className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3 pb-22">
-      {messages.map((message, index) => {
-        const previous = messages[index - 1];
-        const next = messages[index + 1];
-        const messageDay = new Date(message.created_at).toDateString();
+      {groupedMessages.map((group) => {
+        const first = group[0];
+        if (!first) return null;
+        const { message: firstMessage, index: firstIndex } = first;
+        const messageDay = new Date(firstMessage.created_at).toDateString();
         const startsDay =
-          !previous ||
-          new Date(previous.created_at).toDateString() !== messageDay;
-        const startsSenderRun =
-          startsDay ||
-          previous?.sender_fursona_id !== message.sender_fursona_id;
-
-        const endsSenderRun =
-          next?.sender_fursona_id !== message.sender_fursona_id ||
-          new Date(next?.created_at ?? "").toDateString() !== messageDay;
-        const mine = message.sender_fursona_id === currentFursona?.id;
-        let senderName: string;
-        if (mine) {
-          senderName = currentFursona.display_name;
-        } else if (isGroup) {
-          senderName = message.sender_name || "Group member";
-        } else {
-          senderName = selected.display_name;
-        }
-        let senderAvatarUrl: string | null;
-        if (mine) {
-          senderAvatarUrl = currentFursona.avatar_url;
-        } else if (isGroup) {
-          senderAvatarUrl = null;
-        } else {
-          senderAvatarUrl = selected.avatar_url;
-        }
+          firstIndex === 0 ||
+          new Date(
+            messages[firstIndex - 1]?.created_at ?? "",
+          ).toDateString() !== messageDay;
 
         return (
-          <li key={message.id} data-message-date={message.created_at}>
+          <li key={firstMessage.id} data-message-date={firstMessage.created_at}>
             {startsDay && (
               <div className="my-4 text-center">
                 <time
-                  dateTime={message.created_at}
+                  dateTime={firstMessage.created_at}
                   className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-text-muted backdrop-blur"
                 >
-                  {day(message.created_at)}
+                  {day(firstMessage.created_at)}
                 </time>
               </div>
             )}
 
-            <MessageRow
-              message={message}
-              mine={mine}
-              senderName={senderName}
-              senderAvatarUrl={senderAvatarUrl}
-              showSenderName={isGroup && !mine && startsSenderRun}
-              showAvatar={isGroup && endsSenderRun}
-              timestamp={time(message.created_at)}
-              animateOnEntry={index === messages.length - 1}
-            />
+            <MessageGroup className="gap-1.5">
+              {group.map(({ message, index }) => {
+                const next = messages[index + 1];
+                const endsMessageGroup = !sameMessageGroup(message, next);
+                const startsMessageGroup = index === firstIndex;
+                const mine = message.sender_fursona_id === currentFursona?.id;
+                let senderName: string;
+                if (mine) {
+                  senderName = currentFursona.display_name;
+                } else if (isGroup) {
+                  senderName = message.sender_name || "Group member";
+                } else {
+                  senderName = selected.display_name;
+                }
+                let senderAvatarUrl: string | null;
+                if (mine) {
+                  senderAvatarUrl = currentFursona.avatar_url;
+                } else if (isGroup) {
+                  senderAvatarUrl = null;
+                } else {
+                  senderAvatarUrl = selected.avatar_url;
+                }
+
+                return (
+                  <MessageRow
+                    key={message.id}
+                    message={message}
+                    mine={mine}
+                    senderName={senderName}
+                    senderAvatarUrl={senderAvatarUrl}
+                    showSenderName={isGroup && !mine && startsMessageGroup}
+                    showAvatar={isGroup && endsMessageGroup}
+                    timestamp={time(message.created_at)}
+                    animateOnEntry={index === messages.length - 1}
+                    showTimestamp={endsMessageGroup}
+                  />
+                );
+              })}
+            </MessageGroup>
           </li>
         );
       })}

@@ -210,7 +210,7 @@ function Tabs({
   );
 
   return (
-    <div className="space-y-3 m-2">
+    <div className="space-y-3">
       <fieldset className="grid min-w-0 grid-cols-4 gap-1 rounded-lg border-0 bg-secondary p-1">
         <legend className="sr-only">Conversation information category</legend>
         {tabs.map((tab) => (
@@ -301,7 +301,7 @@ function GroupMembers({ members }: Readonly<{ members: GroupMember[] }>) {
           <Button
             key={member.id}
             variant={"ghost"}
-            className="flex min-h-16 w-full justify-between rounded-lg px-2"
+            className="flex min-h-14 w-full justify-between rounded-lg px-2"
           >
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <Avatar>
@@ -314,10 +314,11 @@ function GroupMembers({ members }: Readonly<{ members: GroupMember[] }>) {
                 </AvatarFallback>
               </Avatar>
 
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 gap-1">
                 <TypographySmall className="block truncate text-start font-medium">
                   {member.displayName}
                 </TypographySmall>
+
                 <TypographyXSmall className="block truncate text-start text-text-muted">
                   Online
                 </TypographyXSmall>
@@ -450,39 +451,37 @@ function GroupInfoAside({
   };
 
   return (
-    <div className="min-w-0 space-y-4">
-      <Card>
-        <CardHeader className="flex min-h-16 items-center justify-between gap-2 px-2">
-          <TypographyP className="font-semibold">Group info</TypographyP>
+    <Card className="min-w-0">
+      <CardHeader className="flex min-h-16 items-center justify-between gap-2 px-2">
+        <TypographyP className="font-semibold">Group info</TypographyP>
 
-          <div className="flex items-center gap-1">
-            {isOwner && (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Edit group name"
-                onClick={() => setEditing((current) => !current)}
-                className="size-11 rounded-full"
-              >
-                <Edit3Icon aria-hidden="true" />
-              </Button>
-            )}
-
+        <div className="flex items-center gap-1">
+          {isOwner && (
             <Button
-              autoFocus
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Close group info"
-              onClick={onClose}
+              aria-label="Edit group name"
+              onClick={() => setEditing((current) => !current)}
               className="size-11 rounded-full"
             >
-              <X aria-hidden="true" />
+              <Edit3Icon aria-hidden="true" />
             </Button>
-          </div>
-        </CardHeader>
-      </Card>
+          )}
+
+          <Button
+            autoFocus
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Close group info"
+            onClick={onClose}
+            className="size-11 rounded-full"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      </CardHeader>
 
       {loading && (
         <output className="block p-4 text-text-muted">
@@ -502,89 +501,96 @@ function GroupInfoAside({
           </Button>
         </div>
       )}
-      {!loading && !loadError && (
-        <CardContent className="space-y-2 p-2">
-          <div className="grid place-content-center gap-2">
-            <Avatar
-              size="lg"
-              className="mx-auto h-24 w-24 border-4 border-background shadow-lg sm:h-32 sm:w-32"
-            >
-              <AvatarImage
-                src={avatarImageSrc(conversation.avatar_url, 420)}
-                alt={groupName}
-              />
-              <AvatarFallback className="text-7xl">
-                {getInitials(groupName)}
-              </AvatarFallback>
-            </Avatar>
 
-            <div className="text-center">
-              <TypographyH2 className="wrap-anywhere">{groupName}</TypographyH2>
-              <TypographySmall className="text-text-muted">
-                {group?.members.length ?? conversation.member_count ?? 0}{" "}
-                members
-              </TypographySmall>
+      {!loading && !loadError && (
+        <CardContent className="flex flex-col justify-between p-2 space-y-4">
+          <div className="space-y-4">
+            <div className="grid place-content-center gap-2">
+              <Avatar
+                size="lg"
+                className="mx-auto h-24 w-24 border-4 border-background shadow-lg sm:h-32 sm:w-32"
+              >
+                <AvatarImage
+                  src={avatarImageSrc(conversation.avatar_url, 420)}
+                  alt={groupName}
+                />
+                <AvatarFallback className="text-7xl">
+                  {getInitials(groupName)}
+                </AvatarFallback>
+              </Avatar>
+
+              <div className="text-center">
+                <TypographyH2 className="wrap-anywhere">{groupName}</TypographyH2>
+                <TypographySmall className="text-text-muted">
+                  {group?.members.length ?? conversation.member_count ?? 0}{" "}
+                  members
+                </TypographySmall>
+              </div>
             </div>
+
+            {editing && isOwner && (
+              <form onSubmit={saveGroupName} className="flex items-center gap-2">
+                <label htmlFor="group-name" className="sr-only">
+                  Group name
+                </label>
+
+                <input
+                  id="group-name"
+                  required
+                  disabled={saving || leaving}
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  maxLength={80}
+                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                />
+
+                <Button
+                  type="submit"
+                  size="icon"
+                  className="size-11"
+                  aria-label="Save group name"
+                  disabled={saving || leaving || !nameDraft.trim()}
+                >
+                  <SaveIcon aria-hidden="true" />
+                </Button>
+              </form>
+            )}
+
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={!group || muting || leaving}
+              aria-busy={muting}
+              aria-pressed={group?.muted ?? false}
+              onClick={() => void toggleMute()}
+              className="flex min-h-14 h-auto w-full items-center justify-between gap-2 bg-secondary whitespace-normal rounded-lg px-4"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <BellIcon aria-hidden="true" />
+                <span>
+                  {group?.muted ? "Unmute notifications" : "Mute notifications"}
+                </span>
+              </span>
+
+              <TypographyXSmall className="text-text-muted">
+                {group?.muted ? "Muted" : "On"}
+              </TypographyXSmall>
+            </Button>
+
+            <Tabs
+              messages={messages}
+              defaultTab="Members"
+              tabs={groupInfoTabs}
+              membersContent={<GroupMembers members={group?.members ?? []} />}
+            />
           </div>
 
-          {editing && isOwner && (
-            <form onSubmit={saveGroupName} className="flex gap-2">
-              <label htmlFor="group-name" className="sr-only">
-                Group name
-              </label>
-              <input
-                id="group-name"
-                required
-                disabled={saving || leaving}
-                value={nameDraft}
-                onChange={(event) => setNameDraft(event.target.value)}
-                maxLength={80}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              />
-              <Button
-                type="submit"
-                size="icon"
-                className="size-11"
-                aria-label="Save group name"
-                disabled={saving || leaving || !nameDraft.trim()}
-              >
-                <SaveIcon aria-hidden="true" />
-              </Button>
-            </form>
-          )}
-
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={!group || muting || leaving}
-            aria-busy={muting}
-            aria-pressed={group?.muted ?? false}
-            onClick={() => void toggleMute()}
-            className="flex min-h-16 h-auto w-full items-center justify-between gap-2 whitespace-normal rounded-md px-4 hover:bg-surface-container-highest"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <BellIcon aria-hidden="true" />
-              <span>
-                {group?.muted ? "Unmute notifications" : "Mute notifications"}
-              </span>
-            </span>
-            <TypographyXSmall className="text-text-muted">
-              {group?.muted ? "Muted" : "On"}
-            </TypographyXSmall>
-          </Button>
-
-          <Tabs
-            messages={messages}
-            defaultTab="Members"
-            tabs={groupInfoTabs}
-            membersContent={<GroupMembers members={group?.members ?? []} />}
-          />
-
           {confirmLeave ? (
-            <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+            <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5">
               <TypographySmall>
                 Leave this group? You will need to be invited again.
               </TypographySmall>
+
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   type="button"
@@ -593,6 +599,7 @@ function GroupInfoAside({
                 >
                   Cancel
                 </Button>
+
                 <Button
                   type="button"
                   variant="destructive"
@@ -609,14 +616,14 @@ function GroupInfoAside({
               variant="ghost"
               disabled={!group || saving || muting}
               onClick={() => setConfirmLeave(true)}
-              className="min-h-11 w-full justify-start gap-2 text-destructive hover:bg-destructive/10"
+              className="min-h-14 w-full justify-start gap-2 p-3 rounded-lg text-destructive hover:bg-destructive/20"
             >
               <LogOutIcon aria-hidden="true" /> Leave group
             </Button>
           )}
         </CardContent>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -689,7 +696,7 @@ export default function MessageAsideInfo({
                 ? { duration: 0 }
                 : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }
             }
-            className="flex flex-col shrink-0 m-4 w-88 h-[calc(100%-2rem)] bg-secondary-dim text-text border border-border rounded-lg overflow-y-scroll scrollbar-hide"
+            className="flex flex-col shrink-0 m-2 w-88 h-[calc(100%-1rem)] bg-secondary-dim text-text border border-border rounded-lg overflow-y-scroll scrollbar-hide"
           >
             {content}
           </motion.aside>
@@ -710,6 +717,7 @@ export default function MessageAsideInfo({
     >
       <DrawerContent
         overlayClassName="absolute"
+        showHandle={false}
         className="absolute h-auto w-full max-w-full min-w-86 md:m-3 border-border bg-secondary-dim text-foreground overflow-y-auto overscroll-contain scrollbar-hide md:right-4  md:w-96 md:rounded-xl md:border"
       >
         <DrawerTitle className="sr-only">Conversation information</DrawerTitle>
@@ -769,95 +777,97 @@ function DirectInfo({
   };
 
   return (
-    <div className={`min-w-0 space-y-4`}>
+    <div className="min-w-0 space-y-4">
       <ProfilePreviewCard selected={selected} onClose={onClose} />
 
-      <div className="space-y-1 rounded-lg bg-secondary p-1 mx-2">
-        <Button
-          type="button"
-          variant={"ghost"}
-          aria-label="Copy profile link"
-          onClick={() => void copyProfileLink()}
-          className="flex min-h-16 w-full justify-between rounded-md"
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <AtSignIcon aria-hidden="true" />
-            <span className="truncate text-lg font-bold">
-              {selected.username}
-            </span>
-          </span>
-
-          <QrCodeIcon aria-hidden="true" className="size-5 shrink-0" />
-        </Button>
-
-        {editingNote ? (
-          <form onSubmit={saveNote} className="space-y-2 rounded-md p-2">
-            <div className="flex flex-col">
-              <Label
-                htmlFor="conversation-note"
-                className="text-xs text-text-muted"
-              >
-                Private note
-              </Label>
-
-              <TypographyXSmall className="text-text-muted">
-                Stored on this browser. Cleared when you sign out.
-              </TypographyXSmall>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                id="conversation-note"
-                value={noteDraft}
-                maxLength={2000}
-                onChange={(event) => setNoteDraft(event.target.value)}
-                placeholder="Add a note"
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              />
-              <Button type="submit" className="min-h-11">
-                Save
-              </Button>
-            </div>
-          </form>
-        ) : (
+      <div className="space-y-4 px-2 pb-8">
+        <div className="space-y-1 rounded-lg bg-secondary p-1">
           <Button
             type="button"
             variant={"ghost"}
-            aria-label="Edit private note"
-            onClick={() => setEditingNote(true)}
-            className="flex min-h-16 w-full flex-col items-start gap-2 rounded-md"
+            aria-label="Copy profile link"
+            onClick={() => void copyProfileLink()}
+            className="flex min-h-16 w-full justify-between rounded-md"
           >
-            <span className="flex w-full flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <NotebookPenIcon
-                  size={18}
-                  className="text-text-muted"
-                  aria-hidden="true"
-                />
+            <span className="flex min-w-0 items-center gap-2">
+              <AtSignIcon aria-hidden="true" />
+              <span className="truncate text-lg font-bold">
+                {selected.username}
+              </span>
+            </span>
+
+            <QrCodeIcon aria-hidden="true" className="size-5 shrink-0" />
+          </Button>
+
+          {editingNote ? (
+            <form onSubmit={saveNote} className="space-y-2 rounded-md p-2">
+              <div className="flex flex-col">
+                <Label
+                  htmlFor="conversation-note"
+                  className="text-xs text-text-muted"
+                >
+                  Private note
+                </Label>
 
                 <TypographyXSmall className="text-text-muted">
-                  Notes
+                  Stored on this browser. Cleared when you sign out.
+                </TypographyXSmall>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  id="conversation-note"
+                  value={noteDraft}
+                  maxLength={2000}
+                  onChange={(event) => setNoteDraft(event.target.value)}
+                  placeholder="Add a note"
+                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                />
+                <Button type="submit" className="min-h-11">
+                  Save
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <Button
+              type="button"
+              variant={"ghost"}
+              aria-label="Edit private note"
+              onClick={() => setEditingNote(true)}
+              className="flex min-h-16 w-full flex-col items-start gap-2 rounded-md"
+            >
+              <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <NotebookPenIcon
+                    size={18}
+                    className="text-text-muted"
+                    aria-hidden="true"
+                  />
+
+                  <TypographyXSmall className="text-text-muted">
+                    Notes
+                  </TypographyXSmall>
+                </span>
+
+                <TypographyXSmall className="text-text-muted">
+                  On this browser
                 </TypographyXSmall>
               </span>
 
-              <TypographyXSmall className="text-text-muted">
-                On this browser
-              </TypographyXSmall>
-            </span>
+              <span
+                className={cn(
+                  "text-base wrap-anywhere",
+                  !note && "text-text-muted",
+                )}
+              >
+                {note || "No notes"}
+              </span>
+            </Button>
+          )}
+        </div>
 
-            <span
-              className={cn(
-                "text-base wrap-anywhere",
-                !note && "text-text-muted",
-              )}
-            >
-              {note || "No notes"}
-            </span>
-          </Button>
-        )}
+        <Tabs messages={messages} defaultTab="GIFs" />
       </div>
-
-      <Tabs messages={messages} defaultTab="GIFs" />
     </div>
   );
 }

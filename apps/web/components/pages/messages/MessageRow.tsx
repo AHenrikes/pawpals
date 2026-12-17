@@ -20,6 +20,7 @@ export default function MessageRow({
   showAvatar,
   timestamp,
   animateOnEntry = false,
+  showTimestamp,
 }: Readonly<{
   message: ChatMessage;
   mine: boolean;
@@ -29,6 +30,7 @@ export default function MessageRow({
   showAvatar: boolean;
   timestamp: string;
   animateOnEntry?: boolean;
+  showTimestamp: boolean;
 }>) {
   const isMedia = /^https:\/\/static\d*\.klipy\.com\//i.test(
     message.body.trim(),
@@ -40,17 +42,16 @@ export default function MessageRow({
         aria-hidden="true"
         className={cn(
           "size-8 group-has-data-[slot=message-footer]/message:-translate-y-5",
-          !showAvatar && "invisible",
+          !showAvatar && "hidden",
+          mine && "hidden"
         )}
       >
-        {showAvatar && (
-          <FursonaAvatar
-            size="sm"
-            name={senderName}
-            alt=""
-            src={senderAvatarUrl}
-          />
-        )}
+        <FursonaAvatar
+          size="sm"
+          name={senderName}
+          alt=""
+          src={senderAvatarUrl}
+        />
       </MessageAvatar>
 
       <MessageContent className="max-w-[85%] gap-1 sm:max-w-[75%]">
@@ -68,9 +69,10 @@ export default function MessageRow({
           timestamp={timestamp}
           timestampDate={message.created_at}
           animateOnEntry={animateOnEntry}
+          showTimestamp={showTimestamp}
         />
-        {!isMedia && !isEmojiOnly && (
-          <MessageFooter className="gap-1 text-text-muted">
+        {!isMedia && !isEmojiOnly && showTimestamp && (
+          <MessageFooter className="gap-1 text-text-muted px-1.5">
             <time dateTime={message.created_at}>{timestamp}</time>
           </MessageFooter>
         )}
