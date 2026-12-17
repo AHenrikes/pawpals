@@ -16,6 +16,17 @@ export type MessageListProps = {
   > | null;
   day: (date: string) => string;
   time: (date: string) => string;
+  onAction: (
+    id: string,
+    action: "edit" | "delete" | "pin" | "unpin",
+    body?: string,
+  ) => Promise<void>;
+  onForward: (destination: string, body: string) => Promise<void>;
+  forwardDestinations: Conversation[];
+  onReply: (message: Message) => void;
+  onEdit: (message: Message) => void;
+  selectedMessages: string[];
+  onToggleSelection: (id: string) => void;
 };
 
 const messageGroupWindow = 1 * 60 * 1000;
@@ -38,6 +49,13 @@ export default function MessageList({
   currentFursona,
   day,
   time,
+  onAction,
+  onForward,
+  forwardDestinations,
+  onReply,
+  onEdit,
+  selectedMessages,
+  onToggleSelection,
 }: Readonly<MessageListProps>) {
   const isGroup = selected.id.startsWith("g_");
 
@@ -104,11 +122,15 @@ export default function MessageList({
 
             <MessageGroup className="gap-1.5">
               {group.map(({ message, index }) => {
+                const repliedTo = messages.find(
+                  (item) => item.id === message.reply_to,
+                );
                 const next = messages[index + 1];
                 const endsMessageGroup = !sameMessageGroup(message, next);
                 const startsMessageGroup = index === firstIndex;
                 const mine = message.sender_fursona_id === currentFursona?.id;
                 let senderName: string;
+
                 if (mine) {
                   senderName = currentFursona.display_name;
                 } else if (isGroup) {
@@ -125,6 +147,16 @@ export default function MessageList({
                   senderAvatarUrl = selected.avatar_url;
                 }
 
+                let replySenderName: string | undefined;
+                if (isGroup && message.reply_to) {
+                  replySenderName =
+                    repliedTo?.sender_fursona_id === currentFursona?.id
+                      ? "You"
+                      : (repliedTo?.sender_name ??
+                        message.reply_sender_name ??
+                        "Group member");
+                }
+
                 return (
                   <MessageRow
                     key={message.id}
@@ -137,6 +169,16 @@ export default function MessageList({
                     timestamp={time(message.created_at)}
                     animateOnEntry={index === messages.length - 1}
                     showTimestamp={endsMessageGroup}
+                    onAction={onAction}
+                    onForward={onForward}
+                    forwardDestinations={forwardDestinations}
+                    onReply={onReply}
+                    onEdit={onEdit}
+                    selected={selectedMessages.includes(message.id)}
+                    selectionMode={selectedMessages.length > 0}
+                    onToggleSelection={onToggleSelection}
+                    replyPreview={repliedTo?.body}
+                    replySenderName={replySenderName}
                   />
                 );
               })}

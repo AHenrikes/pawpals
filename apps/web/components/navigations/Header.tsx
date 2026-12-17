@@ -60,7 +60,9 @@ export default function Header() {
       if (isAppFullscreen()) {
         await document.exitFullscreen();
       } else {
-        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        await document.documentElement.requestFullscreen({
+          navigationUI: "hide",
+        });
       }
     } catch {
       toast.error("Could not change fullscreen mode.");

@@ -137,6 +137,12 @@ export function useMessageThread(id: string | null, visible: boolean) {
     [id],
   );
 
+  const reload = useCallback(async () => {
+    newestFetched.current = undefined;
+    version.current++;
+    await refresh(true);
+  }, [refresh]);
+
   useEffect(() => {
     if (!id || !visible) return;
     void refresh();
@@ -310,6 +316,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
     clearChat,
     clearing,
     refresh,
+    reload,
     setScroller: useCallback((element: HTMLDivElement | null) => {
       scroller.current = element;
     }, []),

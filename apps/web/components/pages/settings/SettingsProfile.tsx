@@ -242,7 +242,9 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
   const resetProfile = () => {
     resetForms();
     setVisibility(currentFursona.visibility ?? "public");
-    setProfileTheme(currentFursona.profile_theme === "light" ? "light" : "dark");
+    setProfileTheme(
+      currentFursona.profile_theme === "light" ? "light" : "dark",
+    );
     setSocialLinks(currentFursona.social_links ?? []);
     setShowEvents(currentFursona.show_events ?? true);
     setShowCommunities(currentFursona.show_communities ?? true);
@@ -254,7 +256,9 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
     if (formFursonaId.current === currentFursona.id) return;
     formFursonaId.current = currentFursona.id;
     setVisibility(currentFursona.visibility ?? "public");
-    setProfileTheme(currentFursona.profile_theme === "light" ? "light" : "dark");
+    setProfileTheme(
+      currentFursona.profile_theme === "light" ? "light" : "dark",
+    );
     setSocialLinks(currentFursona.social_links ?? []);
     setShowEvents(currentFursona.show_events ?? true);
     setShowCommunities(currentFursona.show_communities ?? true);

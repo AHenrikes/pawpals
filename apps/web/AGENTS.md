@@ -16,7 +16,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-
 ## Application boundaries
 
 - Use local Next.js documentation for the installed version and the

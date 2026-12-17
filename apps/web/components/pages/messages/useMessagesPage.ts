@@ -40,6 +40,10 @@ export type Message = {
   sender_fursona_id: string;
   body: string;
   created_at: string;
+  reply_to?: string | null;
+  reply_sender_name?: string | null;
+  edited_at?: string | null;
+  pinned?: boolean;
   sender_name?: string;
   sender_avatar_url?: string | null;
 };
@@ -80,6 +84,34 @@ export function useMessagesPage({
   const [openingPeer, setOpeningPeer] = useState(false);
   const { drafts, updateDraft, beginSend, finishSend } = useMessageDrafts();
   const [sending, setSending] = useState(false);
+  const [replySelection, setReplySelection] = useState<{
+    id: string;
+    message: Message;
+  } | null>(null);
+  const replyTo =
+    replySelection?.id === selectedId ? replySelection.message : null;
+  const [editSelection, setEditSelection] = useState<{
+    id: string;
+    message: Message;
+  } | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const editMessage =
+    editSelection?.id === selectedId ? editSelection.message : null;
+  const setReplyTo = (message: Message | null) => {
+    if (message?.sender_fursona_id === actor) return;
+    setReplySelection(
+      message && selectedId ? { id: selectedId, message } : null,
+    );
+    if (message) setEditSelection(null);
+  };
+  const startEdit = (message: Message) => {
+    if (!selectedId || message.sender_fursona_id !== actor) return;
+    setReplySelection(null);
+    setEditSelection({ id: selectedId, message });
+    setEditText(message.body);
+  };
+  const cancelEdit = () => setEditSelection(null);
   const [requestBusy, setRequestBusy] = useState(false);
   const sendingRef = useRef(false);
   const inbox = useConversationInbox({
@@ -185,8 +217,13 @@ export function useMessagesPage({
     setSending(true);
     setActionError(undefined);
     try {
-      await api.post(`/api/social/messages/${selectedId}`, { body, clientId });
+      await api.post(`/api/social/messages/${selectedId}`, {
+        body,
+        clientId,
+        replyTo: fromDraft ? replyTo?.id : undefined,
+      });
       finishSend(pendingKey, clientId);
+      if (fromDraft) setReplyTo(null);
       if (fromDraft) setDraft((current) => (current === draft ? "" : current));
       await loadConversation();
     } catch (cause) {
@@ -220,11 +257,45 @@ export function useMessagesPage({
     if (!standalone) await inbox.loadConversations();
   };
 
+  const messageAction = async (
+    messageId: string,
+    action: "edit" | "delete" | "pin" | "unpin",
+    body?: string,
+  ) => {
+    if (!selectedId) return;
+    await api.post(`/api/social/messages/${selectedId}/actions`, {
+      messageId,
+      action,
+      body,
+    });
+    await thread.reload();
+    if (!standalone) await inbox.loadConversations();
+  };
+
+  const saveEdit = async () => {
+    if (!editMessage || editBusy || !editText.trim()) return;
+    setEditBusy(true);
+    try {
+      await messageAction(editMessage.id, "edit", editText.trim());
+      setEditSelection(null);
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const forwardMessage = async (destination: string, body: string) => {
+    if (!isUuid(destination.replace(/^g_/, "")))
+      throw new Error("Choose a conversation.");
+    await api.post(`/api/social/messages/${destination}`, {
+      body,
+      clientId: createMessageId(),
+    });
+    if (!standalone) await inbox.loadConversations();
+  };
+
   const chatError =
     thread.error ||
-    (actionError && actionError.chatId === selectedId
-      ? actionError.message
-      : "");
+    (actionError?.chatId === selectedId ? actionError.message : "");
 
   return {
     actor,
@@ -251,6 +322,18 @@ export function useMessagesPage({
     setNewMessageOpen,
     draft,
     setDraft,
+    replyTo,
+    setReplyTo,
+    editMessage,
+    editText,
+    setEditText,
+    editBusy,
+    startEdit,
+    cancelEdit,
+    saveEdit,
+    messageAction,
+    forwardMessage,
+    forwardDestinations: inbox.conversations,
     sending: sending || thread.clearing,
     sendMessage: () => send(draft.trim(), true),
     sendMedia: async (url: string) => {

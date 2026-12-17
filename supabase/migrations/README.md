@@ -59,6 +59,10 @@ history needs a separate migration-history cutover before using this baseline.
 - Direct and group sends share the 30-message per account per minute limit.
   A client message ID allows a retry to return the same message. Read
   acknowledgement identifies a specific message in the conversation.
+- Message actions use the actor-checked `message_action` RPC. Authors may edit
+  text for one minute after sending or delete their messages for everyone;
+  recipients can hide messages for their own persona. Pins are per persona,
+  and replies retain a reference to a message in the same conversation.
 - Declining a direct request applies a 30-day cooldown from that sender account
   to the recipient account. Direct-message blocks are account-wide and prevent
   new direct messages in both directions. Existing shared groups remain

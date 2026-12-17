@@ -48,10 +48,7 @@ function parseProfilePreferences(
   if ("show_reputation" in body && body.show_reputation !== true)
     return "Reputation is always visible.";
 
-  for (const field of [
-    "show_events",
-    "show_communities",
-  ] as const) {
+  for (const field of ["show_events", "show_communities"] as const) {
     if (body[field] === undefined) continue;
     if (typeof body[field] !== "boolean") return `Invalid ${field} value.`;
     updates[field] = body[field];

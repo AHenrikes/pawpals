@@ -104,6 +104,18 @@ function MessagesWorkspace({
           standalone={standalone}
           messagesLoading={thread.loading}
           messages={chat?.messages ?? []}
+          messageAction={page.messageAction}
+          forwardMessage={page.forwardMessage}
+          forwardDestinations={page.forwardDestinations}
+          replyTo={page.replyTo}
+          setReplyTo={page.setReplyTo}
+          editMessage={page.editMessage}
+          editText={page.editText}
+          setEditText={page.setEditText}
+          editBusy={page.editBusy}
+          startEdit={page.startEdit}
+          cancelEdit={page.cancelEdit}
+          saveEdit={page.saveEdit}
           currentFursona={page.currentFursona}
           onMessagesScroll={({ currentTarget: element }) => {
             thread.setAtBottom(

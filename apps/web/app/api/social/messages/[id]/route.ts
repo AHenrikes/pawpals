@@ -99,29 +99,46 @@ export const POST = withUser(
       !isUuid(actor) ||
       !(isUuid(id) || isUuid(groupId)) ||
       (body.clientId !== undefined && !isUuid(body.clientId)) ||
+      (body.replyTo !== undefined && !isUuid(body.replyTo)) ||
       typeof body.body !== "string" ||
       !body.body.trim() ||
       body.body.trim().length > 4000
     )
       return badRequest("Message must be 1 to 4000 characters.");
-    const { data, error } = await supabase
-      .schema("social")
-      .rpc(
-        groupId ? "send_message_group_message" : "send_direct_message",
-        groupId
-          ? {
-              p_actor: actor,
-              p_group: groupId,
-              p_body: body.body,
-              p_client_message_id: body.clientId ?? null,
-            }
-          : {
-              p_actor: actor,
-              p_conversation: id,
-              p_body: body.body,
-              p_client_message_id: body.clientId ?? null,
-            },
-      );
+    if (body.replyTo) {
+      const { error: targetError } = await supabase
+        .schema("social")
+        .rpc("message_action", {
+          p_actor: actor,
+          p_id: groupId ?? id,
+          p_group: Boolean(groupId),
+          p_message: body.replyTo,
+          p_action: "validate_reply",
+          p_body: null,
+          p_reply: null,
+        });
+      if (targetError?.code === "42501")
+        return badRequest(
+          "Reply unavailable or cannot reply to your own message.",
+        );
+      if (targetError) return serverError(targetError.message);
+    }
+    const { data, error } = await supabase.schema("social").rpc(
+      groupId ? "send_message_group_message" : "send_direct_message",
+      groupId
+        ? {
+            p_actor: actor,
+            p_group: groupId,
+            p_body: body.body,
+            p_client_message_id: body.clientId ?? null,
+          }
+        : {
+            p_actor: actor,
+            p_conversation: id,
+            p_body: body.body,
+            p_client_message_id: body.clientId ?? null,
+          },
+    );
     if (error?.code === "42501")
       return badRequest("Conversation unavailable or request pending.");
     if (error?.code === "PT429")
@@ -133,6 +150,21 @@ export const POST = withUser(
         },
       );
     if (error) return serverError(error.message);
+    if (body.replyTo) {
+      const { error: replyError } = await supabase
+        .schema("social")
+        .rpc("message_action", {
+          p_actor: actor,
+          p_id: groupId ?? id,
+          p_group: Boolean(groupId),
+          p_message: data.id,
+          p_action: "reply",
+          p_body: null,
+          p_reply: body.replyTo,
+        });
+      if (replyError)
+        return serverError("Message sent, but reply could not be linked.");
+    }
     return okNoStore({ message: data });
   },
 );

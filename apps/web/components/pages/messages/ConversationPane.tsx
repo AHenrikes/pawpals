@@ -10,7 +10,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { toast } from "@repo/ui/sonner";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { TypographyH2, TypographyP } from "@repo/ui/typography";
-import { type Conversation } from "./useMessagesPage";
+import { type Conversation, type Message } from "./useMessagesPage";
 import MessageList, { type MessageListProps } from "./MessageList";
 import MessageInput, { type MessageInputProps } from "./MessageInput";
 import MessageHeader, { type MessageHeaderActions } from "./MessageHeader";
@@ -18,7 +18,17 @@ import MessageInfoAside from "./MessageAsideInfo";
 
 type ConversationPaneProps = MessageInputProps &
   Omit<MessageHeaderActions, "onOpenInfo" | "onSafetyUpdated"> &
-  Omit<MessageListProps, "selected"> & {
+  Omit<
+    MessageListProps,
+    | "selected"
+    | "onAction"
+    | "onForward"
+    | "onReply"
+    | "onEdit"
+    | "onToggleSelection"
+    | "selectedMessages"
+    | "forwardDestinations"
+  > & {
     selected?: Conversation;
     standalone: boolean;
     onMessagesScroll: (event: UIEvent<HTMLDivElement>) => void;
@@ -33,6 +43,16 @@ type ConversationPaneProps = MessageInputProps &
     loadConversation: () => Promise<unknown>;
     setMessageScroller: (element: HTMLDivElement | null) => void;
     container?: HTMLElement | null;
+    messageAction: (
+      id: string,
+      action: "edit" | "delete" | "pin" | "unpin",
+      body?: string,
+    ) => Promise<void>;
+    forwardMessage: (destination: string, body: string) => Promise<void>;
+    forwardDestinations: Conversation[];
+    replyTo: Message | null;
+    setReplyTo: (message: Message | null) => void;
+    startEdit: (message: Message) => void;
   };
 
 function ConversationView({
@@ -59,8 +79,37 @@ function ConversationView({
   draft,
   sending,
   setDraft,
+  messageAction,
+  forwardMessage,
+  forwardDestinations,
+  replyTo,
+  setReplyTo,
+  startEdit,
+  editMessage,
+  editText,
+  setEditText,
+  editBusy,
+  cancelEdit,
+  saveEdit,
 }: Omit<ConversationPaneProps, "chatError"> & { selected: Conversation }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [selectedMessages, setSelectedMessages] = useState<string[]>([]);
+  const deleteSelectedMessages = async () => {
+    if (
+      !window.confirm(
+        `Delete ${selectedMessages.length} selected messages for you?`,
+      )
+    )
+      return;
+    try {
+      await Promise.all(
+        selectedMessages.map((id) => messageAction(id, "delete")),
+      );
+      setSelectedMessages([]);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  };
   const [scrollDate, setScrollDate] = useState<string | null>(null);
   const scrollIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -158,6 +207,27 @@ function ConversationView({
               className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
               aria-label="Message history"
             >
+              {selectedMessages.length > 0 && (
+                <div className="sticky top-0 z-10 flex items-center justify-between bg-background p-2">
+                  <span>{selectedMessages.length} selected</span>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={() => setSelectedMessages([])}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => void deleteSelectedMessages()}
+                    >
+                      Delete selected for me
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {hasOlderMessages && (
                 <div className="p-3 text-center">
                   <Button
@@ -184,6 +254,22 @@ function ConversationView({
                 currentFursona={currentFursona}
                 day={day}
                 time={time}
+                onAction={messageAction}
+                onForward={forwardMessage}
+                forwardDestinations={forwardDestinations.filter(
+                  (item) =>
+                    item.can_message !== false && item.id !== selected.id,
+                )}
+                onReply={setReplyTo}
+                onEdit={startEdit}
+                selectedMessages={selectedMessages}
+                onToggleSelection={(id) =>
+                  setSelectedMessages((current) =>
+                    current.includes(id)
+                      ? current.filter((value) => value !== id)
+                      : [...current, id],
+                  )
+                }
               />
             </section>
           </div>
@@ -233,17 +319,26 @@ function ConversationView({
             </output>
           )}
 
-          {selected.can_message !== false &&
-            !requestReceived &&
-            !requestSent && (
-              <MessageInput
-                sendMessage={sendMessage}
-                sendMedia={sendMedia}
-                draft={draft}
-                sending={sending}
-                setDraft={setDraft}
-              />
-            )}
+          {(editMessage ||
+            (selected.can_message !== false &&
+              !requestReceived &&
+              !requestSent)) && (
+            <MessageInput
+              sendMessage={sendMessage}
+              sendMedia={sendMedia}
+              draft={draft}
+              sending={sending}
+              setDraft={setDraft}
+              replyTo={replyTo}
+              onCancelReply={() => setReplyTo(null)}
+              editMessage={editMessage}
+              editText={editText}
+              setEditText={setEditText}
+              editBusy={editBusy}
+              cancelEdit={cancelEdit}
+              saveEdit={saveEdit}
+            />
+          )}
         </motion.div>
 
         <MessageInfoAside

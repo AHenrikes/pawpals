@@ -167,7 +167,7 @@ export default function MessageBubble({
             className={cn(
               "relative",
               text.emojiOnly && showTimestamp && " pb-4",
-              mine ? "text-end" : "text-start"
+              mine ? "text-end" : "text-start",
             )}
           >
             <MessageText {...text} animateOnEntry={animateOnEntry} />
