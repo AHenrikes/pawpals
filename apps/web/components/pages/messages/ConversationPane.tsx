@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState, type UIEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type UIEvent } from "react";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
 import { toast } from "@repo/ui/sonner";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { TypographyH2, TypographyP } from "@repo/ui/typography";
-import { type Conversation, type Message } from "./useMessagesPage";
+import { type Conversation, Message } from "./useMessagesPage";
 import MessageList, { type MessageListProps } from "./MessageList";
 import MessageInput, { type MessageInputProps } from "./MessageInput";
 import MessageHeader, { type MessageHeaderActions } from "./MessageHeader";
 import MessageInfoAside from "./MessageAsideInfo";
+import ForwardMessageDialog from "./ForwardMessageDialog";
 
 type ConversationPaneProps = MessageInputProps &
   Omit<MessageHeaderActions, "onOpenInfo" | "onSafetyUpdated"> &
@@ -27,7 +28,6 @@ type ConversationPaneProps = MessageInputProps &
     | "onEdit"
     | "onToggleSelection"
     | "selectedMessages"
-    | "forwardDestinations"
   > & {
     selected?: Conversation;
     standalone: boolean;
@@ -48,8 +48,7 @@ type ConversationPaneProps = MessageInputProps &
       action: "edit" | "delete" | "pin" | "unpin",
       body?: string,
     ) => Promise<void>;
-    forwardMessage: (destination: string, body: string) => Promise<void>;
-    forwardDestinations: Conversation[];
+    forwardMessage: (destination: string, message: Message) => Promise<void>;
     replyTo: Message | null;
     setReplyTo: (message: Message | null) => void;
     startEdit: (message: Message) => void;
@@ -81,7 +80,6 @@ function ConversationView({
   setDraft,
   messageAction,
   forwardMessage,
-  forwardDestinations,
   replyTo,
   setReplyTo,
   startEdit,
@@ -94,6 +92,22 @@ function ConversationView({
 }: Omit<ConversationPaneProps, "chatError"> & { selected: Conversation }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const [selectedMessages, setSelectedMessages] = useState<string[]>([]);
+  const [forwarding, setForwarding] = useState<{
+    messages: Message[];
+    bulk?: boolean;
+  }>();
+  const forwardTrigger = useRef<HTMLElement | null>(null);
+  const selectedMessageRows = messages.filter((message) =>
+    selectedMessages.includes(message.id),
+  );
+  const openForwarding = (messages: Message[], bulk = false) => {
+    if (!messages.length) return;
+    forwardTrigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setForwarding({ messages, bulk });
+  };
   const deleteSelectedMessages = async () => {
     if (
       !window.confirm(
@@ -110,10 +124,30 @@ function ConversationView({
       toast.error(getErrorMessage(error));
     }
   };
+  const copySelectedMessages = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        selectedMessageRows.map((message) => message.body).join("\n"),
+      );
+      toast.success("Selected messages copied");
+    } catch {
+      toast.error("Could not copy selected messages");
+    }
+  };
   const [scrollDate, setScrollDate] = useState<string | null>(null);
   const scrollIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollFrame = useRef(0);
+  const history = useRef<HTMLDivElement | null>(null);
+  const setHistory = useCallback(
+    (element: HTMLDivElement | null) => {
+      history.current = element;
+      setMessageScroller(element);
+    },
+    [setMessageScroller],
+  );
   useEffect(
     () => () => {
+      cancelAnimationFrame(scrollFrame.current);
       if (scrollIdle.current) clearTimeout(scrollIdle.current);
     },
     [],
@@ -121,16 +155,23 @@ function ConversationView({
   const handleHistoryScroll = (event: UIEvent<HTMLDivElement>) => {
     onMessagesScroll(event);
     const scroller = event.currentTarget;
-    const top = scroller.getBoundingClientRect().top;
-    const rows = scroller.querySelectorAll<HTMLElement>("[data-message-date]");
-    for (const row of rows) {
-      if (row.getBoundingClientRect().bottom > top) {
-        setScrollDate(row.dataset.messageDate ?? null);
-        break;
+    if (scrollFrame.current) return;
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0;
+      const groups = scroller.querySelector("[data-message-groups]")?.children;
+      if (!groups?.length) return;
+      const top = scroller.getBoundingClientRect().top;
+      let start = 0;
+      let end = groups.length;
+      while (start < end) {
+        const mid = Math.floor((start + end) / 2);
+        if (groups[mid]!.getBoundingClientRect().bottom <= top) start = mid + 1;
+        else end = mid;
       }
-    }
-    if (scrollIdle.current) clearTimeout(scrollIdle.current);
-    scrollIdle.current = setTimeout(() => setScrollDate(null), 700);
+      setScrollDate(groups[start]?.getAttribute("data-message-date") ?? null);
+      if (scrollIdle.current) clearTimeout(scrollIdle.current);
+      scrollIdle.current = setTimeout(() => setScrollDate(null), 700);
+    });
   };
   const reducedMotion = useReducedMotion();
   const newest = messages.at(-1);
@@ -202,32 +243,12 @@ function ConversationView({
             )}
 
             <section
-              ref={setMessageScroller}
+              ref={setHistory}
+              tabIndex={0}
               onScroll={handleHistoryScroll}
               className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
               aria-label="Message history"
             >
-              {selectedMessages.length > 0 && (
-                <div className="sticky top-0 z-10 flex items-center justify-between bg-background p-2">
-                  <span>{selectedMessages.length} selected</span>
-
-                  <div className="flex gap-2">
-                    <Button
-                      variant="ghost"
-                      onClick={() => setSelectedMessages([])}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => void deleteSelectedMessages()}
-                    >
-                      Delete selected for me
-                    </Button>
-                  </div>
-                </div>
-              )}
-
               {hasOlderMessages && (
                 <div className="p-3 text-center">
                   <Button
@@ -255,11 +276,7 @@ function ConversationView({
                 day={day}
                 time={time}
                 onAction={messageAction}
-                onForward={forwardMessage}
-                forwardDestinations={forwardDestinations.filter(
-                  (item) =>
-                    item.can_message !== false && item.id !== selected.id,
-                )}
+                onForward={(message) => openForwarding([message])}
                 onReply={setReplyTo}
                 onEdit={startEdit}
                 selectedMessages={selectedMessages}
@@ -319,7 +336,8 @@ function ConversationView({
             </output>
           )}
 
-          {(editMessage ||
+          {(selectedMessages.length > 0 ||
+            editMessage ||
             (selected.can_message !== false &&
               !requestReceived &&
               !requestSent)) && (
@@ -337,6 +355,18 @@ function ConversationView({
               editBusy={editBusy}
               cancelEdit={cancelEdit}
               saveEdit={saveEdit}
+              selection={{
+                messages: selectedMessageRows,
+                onDelete: deleteSelectedMessages,
+                onCopy: copySelectedMessages,
+                onForward: () => openForwarding(selectedMessageRows, true),
+                onReply: () => {
+                  if (selectedMessageRows.length !== 1) return;
+                  setReplyTo(selectedMessageRows[0]!);
+                  setSelectedMessages([]);
+                },
+                onClear: () => setSelectedMessages([]),
+              }}
             />
           )}
         </motion.div>
@@ -354,6 +384,31 @@ function ConversationView({
           onGroupUpdated={() => void loadConversation()}
         />
       </div>
+      {forwarding && currentFursona && (
+        <ForwardMessageDialog
+          actor={currentFursona.id}
+          sourceId={selected.id}
+          messages={forwarding.messages}
+          onForward={forwardMessage}
+          onClose={() => setForwarding(undefined)}
+          onSuccess={() => {
+            if (forwarding.bulk) setSelectedMessages([]);
+            setForwarding(undefined);
+            toast.success(
+              forwarding.messages.length === 1
+                ? "Message forwarded"
+                : "Messages forwarded",
+            );
+            void loadConversation();
+          }}
+          restoreFocus={() => {
+            const trigger = forwardTrigger.current;
+            (trigger?.isConnected ? trigger : history.current)?.focus({
+              preventScroll: true,
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

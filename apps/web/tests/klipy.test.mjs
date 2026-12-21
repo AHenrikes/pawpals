@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { allowMediaSearch } from "../lib/api/mediaSearchLimit.ts";
+import * as klipyMedia from "../lib/uploads/klipyMedia.ts";
 
 // Exercise the real handler with only authentication, DB, and network replaced.
 function handler(rpcError, upstreamStatus = 200) {
@@ -32,6 +33,7 @@ function handler(rpcError, upstreamStatus = 200) {
     },
     "next/server": { NextResponse: Response },
     "./mediaSearchLimit": { allowMediaSearch },
+    "../uploads/klipyMedia": klipyMedia,
   };
   runInNewContext(code, {
     exports,
@@ -118,4 +120,26 @@ test("fallback is bounded per user and resets after a minute", () => {
   assert.equal(allowMediaSearch("limit-a", now), false);
   assert.equal(allowMediaSearch("limit-b", now), true);
   assert.equal(allowMediaSearch("limit-a", now + 60_000), true);
+});
+
+test("stored media validates both URLs and keeps older Klipy messages playable", () => {
+  const source = "https://static2.klipy.com/media.gif";
+  const still = "https://static.klipy.com/still.png";
+  const { parseKlipyMedia, withMediaPreview } = klipyMedia;
+  assert.deepEqual(parseKlipyMedia(source), { url: source, previewUrl: null });
+  assert.deepEqual(parseKlipyMedia(withMediaPreview(source, still)), {
+    url: source,
+    previewUrl: still,
+  });
+  for (const preview of [
+    "https://example.test/preview.png",
+    "http://static.klipy.com/still.png",
+    source,
+  ]) {
+    assert.deepEqual(parseKlipyMedia(withMediaPreview(source, preview)), {
+      url: source,
+      previewUrl: null,
+    });
+  }
+  assert.equal(parseKlipyMedia("https://example.test/media.gif"), null);
 });

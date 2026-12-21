@@ -105,24 +105,6 @@ export const POST = withUser(
       body.body.trim().length > 4000
     )
       return badRequest("Message must be 1 to 4000 characters.");
-    if (body.replyTo) {
-      const { error: targetError } = await supabase
-        .schema("social")
-        .rpc("message_action", {
-          p_actor: actor,
-          p_id: groupId ?? id,
-          p_group: Boolean(groupId),
-          p_message: body.replyTo,
-          p_action: "validate_reply",
-          p_body: null,
-          p_reply: null,
-        });
-      if (targetError?.code === "42501")
-        return badRequest(
-          "Reply unavailable or cannot reply to your own message.",
-        );
-      if (targetError) return serverError(targetError.message);
-    }
     const { data, error } = await supabase.schema("social").rpc(
       groupId ? "send_message_group_message" : "send_direct_message",
       groupId
@@ -131,16 +113,26 @@ export const POST = withUser(
             p_group: groupId,
             p_body: body.body,
             p_client_message_id: body.clientId ?? null,
+            ...(body.replyTo && { p_reply: body.replyTo }),
           }
         : {
             p_actor: actor,
             p_conversation: id,
             p_body: body.body,
             p_client_message_id: body.clientId ?? null,
+            ...(body.replyTo && { p_reply: body.replyTo }),
           },
     );
     if (error?.code === "42501")
-      return badRequest("Conversation unavailable or request pending.");
+      return badRequest(
+        body.replyTo
+          ? "Reply target or conversation is unavailable."
+          : "Conversation unavailable or request pending.",
+      );
+    if (error?.code === "22023" || error?.code === "23505")
+      return badRequest(
+        "Message conflicts with a prior send. Change it and try again.",
+      );
     if (error?.code === "PT429")
       return NextResponse.json(
         { error: "Too many messages. Try again in a minute." },
@@ -150,21 +142,6 @@ export const POST = withUser(
         },
       );
     if (error) return serverError(error.message);
-    if (body.replyTo) {
-      const { error: replyError } = await supabase
-        .schema("social")
-        .rpc("message_action", {
-          p_actor: actor,
-          p_id: groupId ?? id,
-          p_group: Boolean(groupId),
-          p_message: data.id,
-          p_action: "reply",
-          p_body: null,
-          p_reply: body.replyTo,
-        });
-      if (replyError)
-        return serverError("Message sent, but reply could not be linked.");
-    }
     return okNoStore({ message: data });
   },
 );

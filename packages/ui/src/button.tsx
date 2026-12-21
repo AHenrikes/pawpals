@@ -52,12 +52,20 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  pending = false,
+  pendingLabel,
+  disabled,
+  "aria-busy": ariaBusy,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    pending?: boolean;
+    pendingLabel?: string;
   }) {
   const Comp = asChild ? Slot : "button";
+  const isPending = !asChild && pending;
 
   return (
     <Comp
@@ -65,8 +73,33 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={isPending || disabled}
+      aria-busy={isPending || ariaBusy}
       {...props}
-    />
+    >
+      {!asChild && pendingLabel ? (
+        <span className="inline-grid min-w-0 gap-[inherit]">
+          <span
+            className={cn(
+              "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit]",
+              isPending && "invisible",
+            )}
+          >
+            {children}
+          </span>
+          <span
+            className={cn(
+              "col-start-1 row-start-1 self-center",
+              !isPending && "invisible",
+            )}
+          >
+            {pendingLabel}
+          </span>
+        </span>
+      ) : (
+        children
+      )}
+    </Comp>
   );
 }
 

@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(37);
 
 insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at) values
   ('a1111111-aaaa-4111-8111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'group-a@example.test', now(), now()),
@@ -67,6 +67,50 @@ select lives_ok($$select social.message_action('c1111111-aaaa-4111-8111-11111111
 select lives_ok($$select social.message_action('c1111111-aaaa-4111-8111-111111111111','da222222-aaaa-4222-8222-222222222222',true,'dc111111-aaaa-4111-8111-111111111111','validate_reply',null,null)$$,'can validate reply to another group sender');
 select throws_ok($$select social.message_action('c1111111-aaaa-4111-8111-111111111111','da111111-aaaa-4111-8111-111111111111',false,'db333333-aaaa-4333-8333-333333333333','reply',null,'db111111-aaaa-4111-8111-111111111111')$$,'42501',null,'cannot link a direct self-reply');
 select throws_ok($$select social.message_action('c1111111-aaaa-4111-8111-111111111111','da222222-aaaa-4222-8222-222222222222',true,'db444444-aaaa-4444-8444-444444444444','reply',null,'db222222-aaaa-4222-8222-222222222222')$$,'42501',null,'cannot link a group self-reply');
+
+select is(
+  social.send_message_group_message(
+    'c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222',
+    'atomic group reply', 'ee111111-aaaa-4111-8111-111111111111', 'dc111111-aaaa-4111-8111-111111111111'
+  )->>'id', 'ee111111-aaaa-4111-8111-111111111111', 'group reply sends in one call'
+);
+select is((social.message_history_page('c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222', true)->'messages'->-1->>'reply_to'),
+  'dc111111-aaaa-4111-8111-111111111111', 'group reply target is stored during the send');
+select is(
+  social.send_message_group_message(
+    'c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222',
+    'atomic group reply', 'ee111111-aaaa-4111-8111-111111111111', 'dc111111-aaaa-4111-8111-111111111111'
+  )->>'id', 'ee111111-aaaa-4111-8111-111111111111', 'retry returns the same group reply'
+);
+select is((select count(*) from jsonb_array_elements(
+  social.message_history_page('c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222', true)->'messages'
+) row where row->>'body' = 'atomic group reply'), 1::bigint, 'one group reply is visible after a retry');
+select throws_ok($$select social.send_message_group_message(
+  'c1111111-aaaa-4111-8111-111111111111', 'da222222-aaaa-4222-8222-222222222222',
+  'invalid group reply', 'ee222222-aaaa-4222-8222-222222222222', 'db444444-aaaa-4444-8444-444444444444'
+)$$, '42501', null, 'group send rejects a self-reply');
+select throws_ok($$select social.send_direct_message(
+  'c1111111-aaaa-4111-8111-111111111111', 'da111111-aaaa-4111-8111-111111111111',
+  'invalid direct reply', 'ee333333-aaaa-4333-8333-333333333333', 'dc111111-aaaa-4111-8111-111111111111'
+)$$, '42501', null, 'direct send rejects a target outside the conversation');
+select is((select count(*) from social.direct_messages where id = 'ee333333-aaaa-4333-8333-333333333333'),
+  0::bigint, 'rejected reply leaves no plain message behind');
+
+select set_config('request.jwt.claim.sub','a2222222-aaaa-4222-8222-222222222222',true);
+select is(
+  social.send_direct_message(
+    'c2222222-aaaa-4222-8222-222222222222', 'da111111-aaaa-4111-8111-111111111111',
+    'atomic direct reply', 'ee444444-aaaa-4444-8444-444444444444', 'db111111-aaaa-4111-8111-111111111111'
+  )->>'id', 'ee444444-aaaa-4444-8444-444444444444', 'direct reply sends in one call'
+);
+select is((social.message_history_page('c2222222-aaaa-4222-8222-222222222222', 'da111111-aaaa-4111-8111-111111111111', false)->'messages'->-1->>'reply_to'),
+  'db111111-aaaa-4111-8111-111111111111', 'direct reply target is stored during the send');
+select throws_ok($$select social.send_direct_message(
+  'c1111111-aaaa-4111-8111-111111111111', 'da111111-aaaa-4111-8111-111111111111',
+  'invalid actor', 'ee555555-aaaa-4555-8555-555555555555', 'db111111-aaaa-4111-8111-111111111111'
+)$$, '42501', null, 'reply send enforces actor ownership');
+select ok(not has_function_privilege('anon', 'social.send_direct_message(uuid, uuid, text, uuid, uuid)', 'EXECUTE'),
+  'anonymous callers cannot execute the direct reply send');
 reset role;
 select * from finish();
 rollback;

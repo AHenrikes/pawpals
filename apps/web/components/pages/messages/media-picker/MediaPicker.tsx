@@ -6,8 +6,7 @@ import { Button } from "@repo/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/popover";
 import { cn } from "@repo/ui/lib/utils";
 import { EmojiProvider } from "./EmojiProvider";
-import { GifProvider } from "./GifProvider";
-import { StickerProvider } from "./StickerProvider";
+import { KlipyMediaGrid } from "./KlipyMediaGrid";
 import type { MediaPickerTab, MediaSelection } from "./types";
 
 export default function MediaPicker({
@@ -24,7 +23,7 @@ export default function MediaPicker({
 
   const selectMedia = (selection: MediaSelection) => {
     onSelect(selection);
-    if (selection.kind !== "emoji") setOpen(false);
+    setOpen(false);
   };
 
   return (
@@ -45,7 +44,8 @@ export default function MediaPicker({
         side="top"
         align="end"
         collisionPadding={8}
-        className="mb-4 h-96 max-h-[var(--radix-popover-content-available-height)] w-[min(22rem,calc(100vw-1rem))] min-w-0 max-w-[calc(100vw-1rem)] overflow-hidden p-2"
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        className="mb-4 h-96 max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-1rem))] min-w-0 max-w-[calc(100vw-1rem)] overflow-hidden p-2"
       >
         <fieldset
           aria-label="Message attachment type"
@@ -87,14 +87,15 @@ export default function MediaPicker({
         </label>
 
         <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
-          {tab === "emoji" && (
+          {tab === "emoji" ? (
             <EmojiProvider search={search} onSelect={selectMedia} />
-          )}
-          {tab === "stickers" && (
-            <StickerProvider search={search} onSelect={selectMedia} />
-          )}
-          {tab === "gifs" && (
-            <GifProvider search={search} onSelect={selectMedia} />
+          ) : (
+            <KlipyMediaGrid
+              key={tab}
+              kind={tab}
+              search={search}
+              onSelect={selectMedia}
+            />
           )}
         </div>
       </PopoverContent>

@@ -1,15 +1,16 @@
 import { getInitials } from "@/lib/helpers/getInitials";
 import { avatarImageSrc } from "@/lib/uploads/avatarImageSrc";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
-import type { ComponentProps } from "react";
+import { type ComponentPropsWithoutRef } from "react";
 
-type FursonaAvatarProps = {
+type FursonaAvatarProps = Omit<
+  ComponentPropsWithoutRef<typeof Avatar>,
+  "asChild" | "children"
+> & {
   name?: string;
   alt?: string;
   src?: string | null;
   imageWidth?: number;
-  size?: ComponentProps<typeof Avatar>["size"];
-  className?: string;
 };
 
 export default function FursonaAvatar({
@@ -17,11 +18,10 @@ export default function FursonaAvatar({
   alt,
   src,
   imageWidth = 96,
-  size,
-  className,
+  ...props
 }: Readonly<FursonaAvatarProps>) {
   return (
-    <Avatar size={size} className={className}>
+    <Avatar {...props}>
       <AvatarImage
         src={avatarImageSrc(src, imageWidth)}
         alt={alt ?? name ?? ""}

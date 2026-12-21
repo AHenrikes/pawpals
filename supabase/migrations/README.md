@@ -57,7 +57,10 @@ history needs a separate migration-history cutover before using this baseline.
   visibility cutoff. Group chats poll for changes while visible. Clear history
   is per persona and leaves other participants' copies available.
 - Direct and group sends share the 30-message per account per minute limit.
-  A client message ID allows a retry to return the same message. Read
+  A client message ID allows a retry to return the same message. Reply sends
+  validate the target and attach it in the same transaction. Apply
+  [the atomic reply migration](20261221010001_atomic_message_replies.sql) before
+  deploying the web build that uses it. Read
   acknowledgement identifies a specific message in the conversation.
 - Message actions use the actor-checked `message_action` RPC. Authors may edit
   text for one minute after sending or delete their messages for everyone;

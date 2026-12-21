@@ -106,7 +106,6 @@ function MessagesWorkspace({
           messages={chat?.messages ?? []}
           messageAction={page.messageAction}
           forwardMessage={page.forwardMessage}
-          forwardDestinations={page.forwardDestinations}
           replyTo={page.replyTo}
           setReplyTo={page.setReplyTo}
           editMessage={page.editMessage}

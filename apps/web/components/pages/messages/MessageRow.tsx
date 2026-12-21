@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
-  Copy,
+  CircleCheckIcon,
+  CopyIcon,
   CornerUpLeft,
-  Forward,
+  ForwardIcon,
   Pencil,
   Pin,
-  SquareCheck,
+  PinIcon,
   Trash2,
 } from "lucide-react";
-import { Button } from "@repo/ui/button";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -26,10 +27,10 @@ import {
   MessageFooter,
   MessageHeader,
 } from "@repo/ui/message";
-import { getMessageBodyInfo } from "./media-picker/EmojiProvider";
-import type { Conversation, Message as ChatMessage } from "./useMessagesPage";
+import type { Message as ChatMessage } from "./useMessagesPage";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
-import MessageBubble from "./MessageBubble";
+import MessageBubble, { getMessageContent } from "./MessageBubble";
+import { TypographySmall } from "@repo/ui/typography";
 
 export default function MessageRow({
   message,
@@ -43,7 +44,6 @@ export default function MessageRow({
   showTimestamp,
   onAction,
   onForward,
-  forwardDestinations,
   onReply,
   onEdit,
   selected,
@@ -66,8 +66,7 @@ export default function MessageRow({
     action: "edit" | "delete" | "pin" | "unpin",
     body?: string,
   ) => Promise<void>;
-  onForward: (destination: string, body: string) => Promise<void>;
-  forwardDestinations: Conversation[];
+  onForward: (message: ChatMessage) => void;
   onReply: (message: ChatMessage) => void;
   onEdit: (message: ChatMessage) => void;
   selected: boolean;
@@ -77,21 +76,23 @@ export default function MessageRow({
   replySenderName?: string;
 }>) {
   const [busy, setBusy] = useState(false);
-  const [destination, setDestination] = useState("");
   const [now, setNow] = useState(() => Date.now());
-  const forwardDialog = useRef<HTMLDialogElement>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const backdropRef = useRef<HTMLButtonElement>(null);
   const editDeadline = new Date(message.created_at).getTime() + 60_000;
   const canEdit = mine && now < editDeadline;
 
   useEffect(() => {
+    if (!canEdit) return;
     const timer = window.setTimeout(
       () => setNow(Date.now()),
-      Math.max(0, editDeadline - Date.now()),
+      editDeadline - Date.now(),
     );
     return () => window.clearTimeout(timer);
-  }, [editDeadline]);
+  }, [canEdit, editDeadline]);
 
   const run = async (action: "delete" | "pin" | "unpin") => {
+    if (busy) return;
     setBusy(true);
     try {
       await onAction(message.id, action);
@@ -107,10 +108,10 @@ export default function MessageRow({
       setBusy(false);
     }
   };
-  const isMedia = /^https:\/\/static\d*\.klipy\.com\//i.test(
-    message.body.trim(),
+  const content = useMemo(
+    () => getMessageContent(message.body),
+    [message.body],
   );
-  const isEmojiOnly = !isMedia && getMessageBodyInfo(message.body).emojiOnly;
   const openMenu = (target: HTMLElement, x: number, y: number) => {
     target.dispatchEvent(
       new MouseEvent("contextmenu", {
@@ -121,26 +122,55 @@ export default function MessageRow({
       }),
     );
   };
-  const submitForward = async () => {
-    if (!destination || busy) return;
-    setBusy(true);
-    try {
-      await onForward(destination, message.body);
-      forwardDialog.current?.close();
-      toast.success("Message forwarded");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const contextMenuItem = [
+    {
+      label: "Copy text",
+      icon: CopyIcon,
+      onSelect: () =>
+        void navigator.clipboard.writeText(message.body).then(
+          () => toast.success("Copied"),
+          () => toast.error("Could not copy text"),
+        ),
+    },
+
+    {
+      label: message.pinned ? "Unpin" : "Pin",
+      icon: PinIcon,
+      onSelect: () => void run(message.pinned ? "unpin" : "pin"),
+    },
+
+    {
+      label: selected ? "Deselect" : "Select",
+      icon: CircleCheckIcon,
+      onSelect: () => onToggleSelection(message.id),
+    },
+  ];
+
   return (
     <>
-      <ContextMenu>
+      {actionsOpen &&
+        createPortal(
+          <button
+            ref={backdropRef}
+            type="button"
+            aria-label="Close message actions"
+            className="fixed inset-0 z-40 touch-manipulation bg-black/25 md:hidden"
+            onClick={() => setActionsOpen(false)}
+          />,
+          document.body,
+        )}
+      <ContextMenu
+        open={actionsOpen}
+        modal={false}
+        onOpenChange={setActionsOpen}
+      >
         <ContextMenuTrigger asChild>
           <Message
             align={mine ? "end" : "start"}
-            className={cn(selectionMode && "pl-11")}
+            className={cn(
+              selectionMode && "pl-11",
+              actionsOpen && "rounded-xl bg-surface/50",
+            )}
             onClick={(event) => {
               if (
                 (event.target as HTMLElement).closest(
@@ -211,7 +241,7 @@ export default function MessageRow({
                 </div>
               )}
               <MessageBubble
-                body={message.body}
+                content={content}
                 mine={mine}
                 timestamp={timestamp}
                 timestampDate={message.created_at}
@@ -230,7 +260,7 @@ export default function MessageRow({
                 )}
               </div>
 
-              {!isMedia && !isEmojiOnly && showTimestamp && (
+              {content.text && !content.text.emojiOnly && showTimestamp && (
                 <MessageFooter className="gap-1 text-text-muted px-1.5">
                   <time dateTime={message.created_at}>{timestamp}</time>
                 </MessageFooter>
@@ -255,123 +285,60 @@ export default function MessageRow({
           </Message>
         </ContextMenuTrigger>
 
-        <ContextMenuContent className="min-w-48">
+        <ContextMenuContent
+          onInteractOutside={(event) => {
+            if (event.target === backdropRef.current) event.preventDefault();
+          }}
+        >
           {!mine && (
             <ContextMenuItem
-              className="min-h-11"
+              className="min-h-11 gap-3"
               onSelect={() => onReply(message)}
             >
-              <CornerUpLeft /> Reply
+              <CornerUpLeft className="size-4.5" /> Reply
             </ContextMenuItem>
           )}
+
+          {contextMenuItem.map(({ label, icon: Icon, onSelect }) => (
+            <ContextMenuItem
+              key={label}
+              onSelect={onSelect}
+              className="min-h-11 gap-3"
+            >
+              <Icon className="size-4.5" />{" "}
+              <TypographySmall>{label}</TypographySmall>
+            </ContextMenuItem>
+          ))}
+
           <ContextMenuItem
-            className="min-h-11"
-            onSelect={() =>
-              void navigator.clipboard.writeText(message.body).then(
-                () => toast.success("Copied"),
-                () => toast.error("Could not copy text"),
-              )
-            }
+            className="min-h-11 gap-3"
+            onSelect={() => onForward(message)}
           >
-            <Copy /> Copy text
+            <ForwardIcon className="size-4.5" /> Forward
           </ContextMenuItem>
-          <ContextMenuItem
-            className="min-h-11"
-            onSelect={() => void run(message.pinned ? "unpin" : "pin")}
-          >
-            <Pin /> {message.pinned ? "Unpin" : "Pin"}
-          </ContextMenuItem>
-          <ContextMenuItem
-            className="min-h-11"
-            onSelect={() => {
-              setDestination("");
-              requestAnimationFrame(() => forwardDialog.current?.showModal());
-            }}
-          >
-            <Forward /> Forward
-          </ContextMenuItem>
-          <ContextMenuItem
-            className="min-h-11"
-            onSelect={() => onToggleSelection(message.id)}
-          >
-            <SquareCheck /> {selected ? "Deselect" : "Select"}
-          </ContextMenuItem>
+
           {mine && canEdit && (
             <ContextMenuItem
-              className="min-h-11"
-              disabled={!canEdit || isMedia}
+              className="min-h-11 gap-3"
+              disabled={Boolean(content.media)}
               onSelect={() => onEdit(message)}
             >
-              <Pencil /> Edit
+              <Pencil className="size-4.5" /> Edit
             </ContextMenuItem>
           )}
+
           <ContextMenuItem
-            className="min-h-11"
+            className="min-h-11 gap-3"
             variant="destructive"
             onSelect={() => {
               if (window.confirm("Delete this message for you?"))
                 void run("delete");
             }}
           >
-            <Trash2 /> Delete for me
+            <Trash2 className="size-4.5" /> Delete for me
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-
-      <dialog
-        ref={forwardDialog}
-        aria-labelledby={`forward-title-${message.id}`}
-        className="m-auto w-[min(90vw,24rem)] rounded-xl border bg-background p-5 text-text shadow-xl backdrop:bg-black/50"
-        onClose={() => setDestination("")}
-      >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submitForward();
-          }}
-        >
-          <h2
-            id={`forward-title-${message.id}`}
-            className="mb-3 text-lg font-semibold"
-          >
-            Forward message
-          </h2>
-          <label htmlFor={`forward-${message.id}`} className="mb-2 block">
-            Conversation
-          </label>
-          <select
-            id={`forward-${message.id}`}
-            required
-            value={destination}
-            onChange={(event) => setDestination(event.target.value)}
-            className="mb-4 min-h-11 w-full rounded-lg border bg-background px-3"
-          >
-            <option value="">Choose a conversation</option>
-            {forwardDestinations.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.display_name}
-              </option>
-            ))}
-          </select>
-          {forwardDestinations.length === 0 && (
-            <p className="mb-3 text-sm text-text-muted">
-              No other conversations available.
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => forwardDialog.current?.close()}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy || !destination}>
-              Forward
-            </Button>
-          </div>
-        </form>
-      </dialog>
     </>
   );
 }

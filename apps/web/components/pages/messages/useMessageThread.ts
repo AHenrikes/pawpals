@@ -17,14 +17,15 @@ type HistoryPage = {
   clearedAt: string | null;
 };
 
+function compareMessages(a: Message, b: Message) {
+  return a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+}
+
 function mergeMessages(current: Message[], incoming: Message[]) {
   if (!incoming.length) return current;
   const messages = new Map(current.map((message) => [message.id, message]));
   for (const message of incoming) messages.set(message.id, message);
-  return [...messages.values()].sort(
-    (a, b) =>
-      a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
-  );
+  return [...messages.values()].sort(compareMessages);
 }
 
 export function useMessageThread(id: string | null, visible: boolean) {
@@ -66,7 +67,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
   }, [id]);
 
   const refresh = useCallback(
-    async (replacePending = false) => {
+    async (replacePending = false, reconcile = false) => {
       if (!id || active.current !== id || isClearing.current) return;
       if (request.current && !replacePending) return;
       request.current?.abort();
@@ -74,7 +75,8 @@ export function useMessageThread(id: string | null, visible: boolean) {
       let generation = version.current;
       request.current = controller;
       try {
-        let cursor = newestFetched.current;
+        let previousNewest = newestFetched.current;
+        let cursor = reconcile ? undefined : previousNewest;
         let more = false;
         do {
           const params = new URLSearchParams();
@@ -91,32 +93,63 @@ export function useMessageThread(id: string | null, visible: boolean) {
           if (controller.signal.aborted || generation !== version.current)
             return;
 
-          if (cursor && result.clearedAt !== clearedAt.current) {
+          const cutoffChanged = result.clearedAt !== clearedAt.current;
+          if (cutoffChanged) {
             clearedAt.current = result.clearedAt;
             newestFetched.current = undefined;
-            cursor = undefined;
-            more = true;
+            previousNewest = undefined;
             generation = ++version.current;
+            if (cursor) {
+              cursor = undefined;
+              more = true;
+              continue;
+            }
+          }
+
+          const first = result.messages[0];
+          // A busy conversation can add more than one page between refreshes.
+          // Fill that gap using the forward cursor before advancing it.
+          if (
+            !cursor &&
+            previousNewest &&
+            first &&
+            result.hasMore &&
+            compareMessages(first, previousNewest) > 0
+          ) {
+            cursor = previousNewest;
+            more = true;
             continue;
           }
 
-          clearedAt.current = result.clearedAt;
           newestFetched.current = result.messages.at(-1) ?? cursor;
           const isDelta = Boolean(cursor);
           more = isDelta && result.hasMore && result.messages.length > 0;
           cursor = newestFetched.current;
-          setSnapshot((previous) => ({
-            ...result,
-            id,
-            messages:
-              isDelta && previous?.id === id
-                ? mergeMessages(previous.messages, result.messages)
-                : result.messages,
-            hasMore:
-              isDelta && previous?.id === id
-                ? previous.hasMore
-                : result.hasMore,
-          }));
+          const keepHistory = Boolean(previousNewest) && !cutoffChanged;
+          setSnapshot((previous) => {
+            const next = { ...result, id };
+            if (!keepHistory || previous?.id !== id) return next;
+            if (isDelta) {
+              return {
+                ...next,
+                messages: mergeMessages(previous.messages, result.messages),
+                hasMore: previous.hasMore,
+              };
+            }
+            // Replace the recent range so edits and hidden rows are reconciled.
+            // Messages loaded before that range can stay in the scrollback.
+            if (!result.hasMore || !first) return next;
+            const older = previous.messages.filter(
+              (message) => compareMessages(message, first) < 0,
+            );
+            return older.length
+              ? {
+                  ...next,
+                  messages: [...older, ...result.messages],
+                  hasMore: previous.hasMore,
+                }
+              : next;
+          });
           setLoadError(undefined);
         } while (more);
       } catch (cause) {
@@ -137,55 +170,55 @@ export function useMessageThread(id: string | null, visible: boolean) {
     [id],
   );
 
-  const reload = useCallback(async () => {
-    newestFetched.current = undefined;
-    version.current++;
-    await refresh(true);
-  }, [refresh]);
-
   useEffect(() => {
     if (!id || !visible) return;
-    void refresh();
+    void refresh(false, true);
     let activeSubscription = true;
     let poll: number | undefined;
     let debounce: number | undefined;
+    let reconcilePending = false;
     const startPolling = (interval: number) => {
       window.clearInterval(poll);
-      poll = window.setInterval(() => void refresh(), interval);
+      poll = window.setInterval(() => void refresh(false, true), interval);
     };
     startPolling(10_000);
+    const onMessageChange = (reconcile: boolean) => {
+      if (!activeSubscription) return;
+      reconcilePending ||= reconcile;
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => void refreshAfterPending(), 200);
+    };
+    const changes = {
+      schema: "social",
+      table: "direct_messages",
+      filter: `conversation_id=eq.${id}`,
+    };
     const channel = id.startsWith("g_")
       ? null
       : supabase
           .channel(`direct-messages:${id}`)
-          .on(
-            "postgres_changes",
-            {
-              event: "INSERT",
-              schema: "social",
-              table: "direct_messages",
-              filter: `conversation_id=eq.${id}`,
-            },
-            () => {
-              if (!activeSubscription) return;
-              window.clearTimeout(debounce);
-              debounce = window.setTimeout(
-                () => void refreshAfterPending(),
-                200,
-              );
-            },
+          .on("postgres_changes", { ...changes, event: "INSERT" }, () =>
+            onMessageChange(false),
+          )
+          .on("postgres_changes", { ...changes, event: "UPDATE" }, () =>
+            onMessageChange(true),
           )
           .subscribe((status) => {
             if (!activeSubscription) return;
             startPolling(status === "SUBSCRIBED" ? 60_000 : 10_000);
             if (status === "SUBSCRIBED") {
+              reconcilePending = true;
               void refreshAfterPending();
             }
           });
 
     // A notification arriving during a fetch schedules a follow-up fetch.
     function refreshAfterPending() {
-      if (!request.current) return refresh();
+      if (!request.current) {
+        const reconcile = reconcilePending;
+        reconcilePending = false;
+        return refresh(false, reconcile);
+      }
       window.clearTimeout(debounce);
       debounce = window.setTimeout(() => void refreshAfterPending(), 250);
     }
@@ -316,7 +349,22 @@ export function useMessageThread(id: string | null, visible: boolean) {
     clearChat,
     clearing,
     refresh,
-    reload,
+    updateMessage(
+      messageId: string,
+      update: (message: Message) => Message | null,
+    ) {
+      if (active.current !== id) return;
+      setSnapshot((current) =>
+        current?.id === id
+          ? {
+              ...current,
+              messages: current.messages.flatMap((message) =>
+                message.id === messageId ? (update(message) ?? []) : message,
+              ),
+            }
+          : current,
+      );
+    },
     setScroller: useCallback((element: HTMLDivElement | null) => {
       scroller.current = element;
     }, []),

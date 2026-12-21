@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { MessageCircle } from "lucide-react";
 import { Card } from "@repo/ui/card";
 import { MessageGroup } from "@repo/ui/message";
@@ -21,8 +22,7 @@ export type MessageListProps = {
     action: "edit" | "delete" | "pin" | "unpin",
     body?: string,
   ) => Promise<void>;
-  onForward: (destination: string, body: string) => Promise<void>;
-  forwardDestinations: Conversation[];
+  onForward: (message: Message) => void;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   selectedMessages: string[];
@@ -51,13 +51,16 @@ export default function MessageList({
   time,
   onAction,
   onForward,
-  forwardDestinations,
   onReply,
   onEdit,
   selectedMessages,
   onToggleSelection,
 }: Readonly<MessageListProps>) {
   const isGroup = selected.id.startsWith("g_");
+  const messagesById = useMemo(
+    () => new Map(messages.map((message) => [message.id, message])),
+    [messages],
+  );
 
   if (messagesLoading && !messages.length) {
     return (
@@ -95,7 +98,10 @@ export default function MessageList({
   });
 
   return (
-    <ol className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3 pb-22">
+    <ol
+      data-message-groups
+      className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3 pb-22"
+    >
       {groupedMessages.map((group) => {
         const first = group[0];
         if (!first) return null;
@@ -122,9 +128,9 @@ export default function MessageList({
 
             <MessageGroup className="gap-1.5">
               {group.map(({ message, index }) => {
-                const repliedTo = messages.find(
-                  (item) => item.id === message.reply_to,
-                );
+                const repliedTo = message.reply_to
+                  ? messagesById.get(message.reply_to)
+                  : undefined;
                 const next = messages[index + 1];
                 const endsMessageGroup = !sameMessageGroup(message, next);
                 const startsMessageGroup = index === firstIndex;
@@ -171,7 +177,6 @@ export default function MessageList({
                     showTimestamp={endsMessageGroup}
                     onAction={onAction}
                     onForward={onForward}
-                    forwardDestinations={forwardDestinations}
                     onReply={onReply}
                     onEdit={onEdit}
                     selected={selectedMessages.includes(message.id)}

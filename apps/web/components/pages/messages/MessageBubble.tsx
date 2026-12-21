@@ -1,28 +1,19 @@
 import { useState } from "react";
+import { Play } from "lucide-react";
 import { Bubble, BubbleContent } from "@repo/ui/bubble";
 import { cn } from "@repo/ui/lib/utils";
-import { useAppPreferences } from "@/providers/AppPreferencesProvider";
+import { parseKlipyMedia } from "@/lib/uploads/klipyMedia";
 import {
   Emoji,
   emojiTokenPattern,
   getMessageBodyInfo,
 } from "./media-picker/EmojiProvider";
 
-const klipyMediaPattern = /^https:\/\/static\d*\.klipy\.com\//i;
-
-function getMediaSources(value: string) {
-  const marker = "#pawpals-preview=";
-  const markerIndex = value.indexOf(marker);
-  if (markerIndex < 0) return { url: value, previewUrl: null };
-  const url = value.slice(0, markerIndex);
-  try {
-    return {
-      url,
-      previewUrl: decodeURIComponent(value.slice(markerIndex + marker.length)),
-    };
-  } catch {
-    return { url, previewUrl: null };
-  }
+export function getMessageContent(body: string) {
+  const media = parseKlipyMedia(body);
+  return media
+    ? { media, text: null }
+    : { media: null, text: getMessageBodyInfo(body) };
 }
 
 function SharedMedia({
@@ -40,42 +31,54 @@ function SharedMedia({
   mine: boolean;
   showTimestamp: boolean;
 }>) {
-  const { reduceMotion } = useAppPreferences();
-  const [paused, setPaused] = useState(reduceMotion);
-  const [hovering, setHovering] = useState(false);
-  const playing = !paused || hovering;
+  const [playing, setPlaying] = useState(false);
+  const [failedSource, setFailedSource] = useState<string>();
+  const source = playing ? url : previewUrl;
 
   return (
     <button
       type="button"
-      className="group/media relative inline-flex max-w-full touch-manipulation overflow-hidden rounded-xl focus:outline-2 focus:outline-offset-2 focus:outline-primary/10"
-      aria-label={playing ? "Pause shared media" : "Play shared media"}
-      onPointerEnter={() => setHovering(true)}
-      onPointerLeave={() => setHovering(false)}
-      onClick={() => setPaused((current) => !current)}
+      className="relative inline-flex min-h-11 min-w-11 max-w-full touch-manipulation items-center justify-center overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      aria-label={
+        playing ? "Stop shared GIF or sticker" : "Play shared GIF or sticker"
+      }
+      onClick={() => {
+        setFailedSource(undefined);
+        setPlaying(!playing);
+      }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        referrerPolicy="no-referrer"
-        src={playing ? url : (previewUrl ?? url)}
-        alt="Shared sticker or GIF; tap to pause or play"
-        className={cn(
-          "block h-auto max-h-[60vh] w-auto max-w-[min(70vw,24rem)] rounded-xl object-contain sm:max-w-[24rem]",
-          !playing && !previewUrl && "blur-md",
-        )}
-      />
+      {source && source !== failedSource ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={source}
+          referrerPolicy="no-referrer"
+          src={source}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            setFailedSource(source);
+            setPlaying(false);
+          }}
+          className="block h-auto max-h-[60vh] w-auto max-w-[min(70vw,24rem)] object-contain"
+        />
+      ) : (
+        <span className="grid h-20 w-32 place-items-center rounded-xl bg-secondary" />
+      )}
       {!playing && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-xl bg-background/10 border border-foreground/10 backdrop-blur-md"
-        />
+          className="pointer-events-none absolute rounded-full bg-background/90 p-2 text-text"
+        >
+          <Play className="size-4" />
+        </span>
       )}
 
       {showTimestamp && (
         <time
           dateTime={timestampDate}
           className={cn(
-            "pointer-events-none absolute bottom-0.5 bg-secondary/20 rounded-lg py-1.5 px-1.5 text-[10px] backdrop-blur-xl leading-none text-text",
+            "pointer-events-none absolute bottom-0.5 rounded-lg bg-background/90 p-1.5 text-[10px] leading-none text-text",
             mine ? "right-0.5" : "left-0.5",
           )}
         >
@@ -125,25 +128,20 @@ function MessageText({
 }
 
 export default function MessageBubble({
-  body,
+  content: { media, text },
   mine,
   timestamp,
   timestampDate,
   animateOnEntry = false,
   showTimestamp,
 }: Readonly<{
-  body: string;
+  content: ReturnType<typeof getMessageContent>;
   mine: boolean;
   timestamp: string;
   timestampDate: string;
   animateOnEntry?: boolean;
   showTimestamp: boolean;
 }>) {
-  const trimmedBody = body.trim();
-  const mediaSources = getMediaSources(trimmedBody);
-  const text = klipyMediaPattern.test(trimmedBody)
-    ? null
-    : getMessageBodyInfo(body);
   const frameless = text === null || text.emojiOnly;
 
   let variant: "secondary" | "ghost" | "default" = "secondary";
@@ -175,7 +173,7 @@ export default function MessageBubble({
               <time
                 dateTime={timestampDate}
                 className={cn(
-                  "pointer-events-none absolute bottom-0 rounded-full py-1 px-2.5 text-[11.8px] backdrop-blur-xl leading-none text-text",
+                  "pointer-events-none absolute bottom-0 rounded-full bg-background/90 px-2.5 py-1 text-[11.8px] leading-none text-text",
                   mine ? "right-0" : "left-0",
                 )}
               >
@@ -185,8 +183,9 @@ export default function MessageBubble({
           </div>
         ) : (
           <SharedMedia
-            url={mediaSources.url}
-            previewUrl={mediaSources.previewUrl}
+            key={media.url}
+            url={media.url}
+            previewUrl={media.previewUrl}
             timestamp={timestamp}
             timestampDate={timestampDate}
             mine={mine}

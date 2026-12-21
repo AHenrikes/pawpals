@@ -236,14 +236,16 @@ export default function MessageActionsMenu({
             >
               Cancel
             </Button>
+
             <Button
               type="submit"
               variant={action === "report" ? "primary" : "destructive"}
-              disabled={busy || (action === "report" && !details.trim())}
-              aria-busy={busy}
+              disabled={action === "report" && !details.trim()}
+              pending={busy}
+              pendingLabel="Saving…"
               className="min-h-11"
             >
-              {busy ? "Saving…" : copy.confirm}
+              {copy.confirm}
             </Button>
           </div>
         </form>

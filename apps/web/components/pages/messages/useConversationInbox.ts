@@ -11,11 +11,13 @@ export function useConversationInbox({
   query,
   enabled,
   visible,
+  poll = true,
 }: {
   actor?: string;
   query: string;
   enabled: boolean;
   visible: boolean;
+  poll?: boolean;
 }) {
   const [search] = useDebounce(query.trim(), 250);
   const {
@@ -43,12 +45,12 @@ export function useConversationInbox({
   });
 
   useEffect(() => {
-    if (!actor || !enabled || !visible) return;
+    if (!actor || !enabled || !visible || !poll) return;
     const timer = window.setInterval(() => {
       void refetch({ refetchPage: (_page, index) => index === 0 });
     }, 30_000);
     return () => window.clearInterval(timer);
-  }, [actor, enabled, refetch, visible]);
+  }, [actor, enabled, poll, refetch, visible]);
 
   const conversations = useMemo(() => {
     const found = new Map<string, Conversation>();

@@ -34,6 +34,7 @@ import { useUser } from "@/providers/UserProvider";
 import { cn } from "@repo/ui/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
 import { avatarImageSrc } from "@/lib/uploads/avatarImageSrc";
+import { parseKlipyMedia } from "@/lib/uploads/klipyMedia";
 import { getInitials } from "@/lib/helpers/getInitials";
 import { api } from "@/lib/api/api-client";
 import { Label } from "@repo/ui/label";
@@ -193,14 +194,18 @@ function Tabs({
   const sharedGifs = useMemo(
     () =>
       messages
-        .filter((message) =>
-          /^https:\/\/static\d*\.klipy\.com\/\S+$/i.test(message.body.trim()),
-        )
-        .map((message) => ({
-          id: message.id,
-          url: message.body.trim(),
-          createdAt: message.created_at,
-        }))
+        .flatMap((message) => {
+          const media = parseKlipyMedia(message.body);
+          return media
+            ? [
+                {
+                  id: message.id,
+                  url: media.url,
+                  createdAt: message.created_at,
+                },
+              ]
+            : [];
+        })
         .sort((a, b) =>
           newestFirst
             ? b.createdAt.localeCompare(a.createdAt)

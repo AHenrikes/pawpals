@@ -15,6 +15,9 @@ Profiles, search, settings and messaging are available to signed-in members.
 
 ## Test on another device
 
+The web UI targets Chrome and Edge 111+, Safari 16.4+, and Firefox 128+.
+Fullscreen appears where the browser supports fullscreen for the page.
+
 Set `NEXT_PUBLIC_SUPABASE_URL` to
 `http://<development-machine-LAN-IP>:54321` and restart the web server. The
 browser connects directly to Supabase, so both ports 3000 and 54321 must be

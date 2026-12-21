@@ -1,0 +1,95 @@
+@layer components {
+  /* The busy state can live on a shape or on one region for several shapes. */
+  :where([aria-busy="true"], [data-skeleton-region][aria-busy="true"] *) {
+    &:is([data-skeleton="block"], [data-skeleton="text"]) {
+      position: relative;
+      -webkit-text-fill-color: transparent;
+      text-decoration-color: transparent;
+      user-select: none;
+
+      & > * {
+        visibility: hidden;
+      }
+
+      &::after {
+        position: absolute;
+        content: "";
+        pointer-events: none;
+      }
+    }
+
+    &[data-skeleton="block"]::after {
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &[data-skeleton="text"] {
+      display: block;
+      min-block-size: calc(var(--skeleton-lines, 1) * 1.2em);
+      min-block-size: calc(var(--skeleton-lines, 1) * 1lh);
+
+      &::after {
+        inset-block-start: 0.25em;
+        inset-inline-start: 0;
+        inline-size: min(100%, var(--skeleton-width, 12ch));
+        block-size: 0.7em;
+        border-radius: 0.25em;
+
+        @supports (block-size: 1cap) and (block-size: 1lh) {
+          inset-block-start: max(0px, (1lh - 1cap) / 2);
+          block-size: calc((var(--skeleton-lines, 1) - 1) * 1lh + 1cap);
+          mask-image: repeating-linear-gradient(
+            to bottom,
+            black 0 1cap,
+            transparent 1cap 1lh
+          );
+        }
+      }
+    }
+  }
+
+  [data-slot="skeleton"],
+  :where([aria-busy="true"], [data-skeleton-region][aria-busy="true"] *):is(
+    [data-skeleton="block"], [data-skeleton="text"]
+  )::after {
+    --_skeleton-tone: var(--skeleton-tone, hsl(var(--muted, 240 5% 90%)));
+    background-color: var(--_skeleton-tone);
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :where(:root:not([data-motion="reduced"])) {
+      & [data-slot="skeleton"]:not(.animate-none),
+      & :where([aria-busy="true"], [data-skeleton-region][aria-busy="true"] *):is(
+        [data-skeleton="block"], [data-skeleton="text"]
+      )::after {
+        background-image: linear-gradient(
+          110deg,
+          transparent 35%,
+          color-mix(in oklab, var(--_skeleton-tone), currentColor 8%) 50%,
+          transparent 65%
+        );
+        background-size: 250% 100%;
+        animation: skeleton-shimmer 1.8s linear infinite;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    [data-slot="skeleton"],
+    :where([aria-busy="true"], [data-skeleton-region][aria-busy="true"] *):is(
+      [data-skeleton="block"], [data-skeleton="text"]
+    )::after {
+      forced-color-adjust: none;
+      background-color: GrayText;
+    }
+  }
+
+  @keyframes skeleton-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+}

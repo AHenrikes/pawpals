@@ -11,6 +11,7 @@ import {
 import { api } from "@/lib/api/api-client";
 import { isUuid } from "@/lib/api/pagination";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
+import { parseKlipyMedia, withMediaPreview } from "@/lib/uploads/klipyMedia";
 import { useMessageDrafts } from "@/providers/MessageDraftProvider";
 import { useUser } from "@/providers/UserProvider";
 import { useHeaderSearch } from "@/components/navigations/HeaderSearchProvider";
@@ -179,8 +180,8 @@ export function useMessagesPage({
     };
   }, [actor, peer, router, selectConversation, standalone]);
 
-  const loadConversation = async () => {
-    await refresh(true);
+  const loadConversation = async (reconcile = false) => {
+    await refresh(true, reconcile);
     if (!standalone) await inbox.loadConversations();
   };
 
@@ -212,7 +213,12 @@ export function useMessagesPage({
     )
       return;
     const pendingKey = `${draftScope}:${fromDraft ? "text" : "media"}`;
-    const clientId = beginSend(pendingKey, body, createMessageId);
+    const replyTarget = fromDraft ? replyTo?.id : undefined;
+    const clientId = beginSend(
+      pendingKey,
+      JSON.stringify([body, replyTarget]),
+      createMessageId,
+    );
     sendingRef.current = true;
     setSending(true);
     setActionError(undefined);
@@ -220,7 +226,7 @@ export function useMessagesPage({
       await api.post(`/api/social/messages/${selectedId}`, {
         body,
         clientId,
-        replyTo: fromDraft ? replyTo?.id : undefined,
+        replyTo: replyTarget,
       });
       finishSend(pendingKey, clientId);
       if (fromDraft) setReplyTo(null);
@@ -268,8 +274,13 @@ export function useMessagesPage({
       action,
       body,
     });
-    await thread.reload();
-    if (!standalone) await inbox.loadConversations();
+    thread.updateMessage(messageId, (message) => {
+      if (action === "delete") return null;
+      if (action === "edit" && body !== undefined)
+        return { ...message, body, edited_at: new Date().toISOString() };
+      return { ...message, pinned: action === "pin" };
+    });
+    await loadConversation(true);
   };
 
   const saveEdit = async () => {
@@ -283,14 +294,19 @@ export function useMessagesPage({
     }
   };
 
-  const forwardMessage = async (destination: string, body: string) => {
+  const forwardMessage = async (destination: string, message: Message) => {
     if (!isUuid(destination.replace(/^g_/, "")))
       throw new Error("Choose a conversation.");
+    const actingFursona = api.getActingFursona();
+    if (!actor || (actingFursona && actingFursona !== actor))
+      throw new Error("Your active fursona changed.");
+    const key = `${actor}:forward:${destination}:${message.id}`;
+    const clientId = beginSend(key, message.body, createMessageId);
     await api.post(`/api/social/messages/${destination}`, {
-      body,
-      clientId: createMessageId(),
+      body: message.body,
+      clientId,
     });
-    if (!standalone) await inbox.loadConversations();
+    finishSend(key, clientId);
   };
 
   const chatError =
@@ -333,12 +349,12 @@ export function useMessagesPage({
     saveEdit,
     messageAction,
     forwardMessage,
-    forwardDestinations: inbox.conversations,
     sending: sending || thread.clearing,
     sendMessage: () => send(draft.trim(), true),
     sendMedia: async (url: string) => {
-      if (/^https:\/\/static\d*\.klipy\.com\/\S+$/i.test(url))
-        await send(url, false);
+      const media = parseKlipyMedia(url);
+      if (media)
+        await send(withMediaPreview(media.url, media.previewUrl), false);
     },
   };
 }

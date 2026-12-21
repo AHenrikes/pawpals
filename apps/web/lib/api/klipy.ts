@@ -2,6 +2,7 @@ import { withUser } from "@/lib/auth/withUser";
 import { badRequest, okPrivateRead, serverError } from "@/lib/api/responses";
 import { NextResponse, type NextRequest } from "next/server";
 import { allowMediaSearch } from "./mediaSearchLimit";
+import { getKlipyMediaUrl } from "../uploads/klipyMedia";
 
 type MediaFile = { url?: string };
 type KlipyItem = {
@@ -23,18 +24,8 @@ function previewUrl(item: KlipyItem) {
   // Prefer bounded previews instead of HD animations for a small picker.
   for (const size of ["sm", "md", "hd"] as const) {
     for (const format of ["webp", "gif"] as const) {
-      const value = item.file?.[size]?.[format]?.url;
-      if (!value) continue;
-      try {
-        const url = new URL(value);
-        if (
-          url.protocol === "https:" &&
-          /^static\d*\.klipy\.com$/i.test(url.hostname) &&
-          !url.username &&
-          !url.password
-        )
-          return url.href;
-      } catch {}
+      const url = getKlipyMediaUrl(item.file?.[size]?.[format]?.url);
+      if (url) return url;
     }
   }
   return null;
@@ -42,18 +33,8 @@ function previewUrl(item: KlipyItem) {
 
 function stillUrl(item: KlipyItem) {
   for (const size of ["sm", "md", "hd"] as const) {
-    const value = item.file?.[size]?.preview?.url;
-    if (!value) continue;
-    try {
-      const url = new URL(value);
-      if (
-        url.protocol === "https:" &&
-        /^static\d*\.klipy\.com$/i.test(url.hostname) &&
-        !url.username &&
-        !url.password
-      )
-        return url.href;
-    } catch {}
+    const url = getKlipyMediaUrl(item.file?.[size]?.preview?.url);
+    if (url) return url;
   }
   return null;
 }

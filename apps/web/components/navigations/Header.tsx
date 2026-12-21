@@ -27,8 +27,14 @@ function isAppFullscreen() {
   return document.fullscreenElement === document.documentElement;
 }
 
-function getServerFullscreen() {
-  return false;
+function getFullscreenState() {
+  if (isAppFullscreen()) return "fullscreen";
+  if (
+    document.fullscreenEnabled &&
+    typeof document.documentElement.requestFullscreen === "function"
+  )
+    return "available";
+  return "unavailable";
 }
 
 export default function Header() {
@@ -36,24 +42,18 @@ export default function Header() {
   const { query, setQuery } = useHeaderSearch();
   const [searchOpen, setSearchOpen] = useState(false);
   const { reduceMotion } = useAppPreferences();
-  const fullscreen = useSyncExternalStore(
+  const fullscreenState = useSyncExternalStore(
     subscribeToFullscreen,
-    isAppFullscreen,
-    getServerFullscreen,
+    getFullscreenState,
+    () => "unavailable",
   );
+  const fullscreen = fullscreenState === "fullscreen";
   const [fullscreenPending, setFullscreenPending] = useState(false);
   const fullscreenLabel = fullscreen ? "Exit fullscreen" : "Enter fullscreen";
   const FullscreenIcon = fullscreen ? MinimizeIcon : MaximizeIcon;
 
   async function toggleFullscreen() {
-    if (fullscreenPending) return;
-    if (
-      !document.fullscreenEnabled ||
-      typeof document.documentElement.requestFullscreen !== "function"
-    ) {
-      toast.error("Fullscreen is unavailable in this browser.");
-      return;
-    }
+    if (fullscreenPending || getFullscreenState() === "unavailable") return;
 
     setFullscreenPending(true);
     try {
@@ -87,21 +87,23 @@ export default function Header() {
           >
             <SidebarTrigger className="hidden border-none md:inline-flex" />
 
-            <Button
-              type="button"
-              variant={"ghost"}
-              size={"icon-sm"}
-              onClick={toggleFullscreen}
-              aria-label={fullscreenLabel}
-              aria-disabled={fullscreenPending}
-              title={fullscreenLabel}
-              className={cn(
-                "size-11 shrink-0 rounded-full",
-                !fullscreen && "md:hidden",
-              )}
-            >
-              <FullscreenIcon aria-hidden="true" className="size-5" />
-            </Button>
+            {fullscreenState !== "unavailable" && (
+              <Button
+                type="button"
+                variant={"ghost"}
+                size={"icon-sm"}
+                onClick={toggleFullscreen}
+                aria-label={fullscreenLabel}
+                aria-disabled={fullscreenPending}
+                title={fullscreenLabel}
+                className={cn(
+                  "size-11 shrink-0 rounded-full",
+                  !fullscreen && "md:hidden",
+                )}
+              >
+                <FullscreenIcon aria-hidden="true" className="size-5" />
+              </Button>
+            )}
 
             <Link href={AUTH_ROUTES.HOME} className="hidden md:block">
               <TypographyH1 className="text-lg md:text-2xl">
