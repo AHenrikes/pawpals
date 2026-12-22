@@ -4,7 +4,7 @@ import {
   CornerUpLeftIcon,
   CopyIcon,
   ForwardIcon,
-  PlusIcon,
+  XIcon,
   Trash2Icon,
 } from "lucide-react";
 import {
@@ -12,6 +12,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type Dispatch,
   type SetStateAction,
 } from "react";
@@ -30,7 +31,21 @@ import {
   emojiShortcodes,
   findEmojiShortcodes,
 } from "./media-picker/emojiShortcodes";
-import type { Message } from "./useMessagesPage";
+import type {
+  AttachmentDraft,
+  Message,
+  useMessagesPage,
+} from "./useMessagesPage";
+import MessageAttachmentPicker from "./MessageAttachmentPicker";
+
+function subscribeToConnection(change: () => void) {
+  window.addEventListener("online", change);
+  window.addEventListener("offline", change);
+  return () => {
+    window.removeEventListener("online", change);
+    window.removeEventListener("offline", change);
+  };
+}
 import MediaPicker from "./media-picker/MediaPicker";
 
 export type MessageInputProps = {
@@ -38,6 +53,14 @@ export type MessageInputProps = {
   sendMedia: (mediaUrl: string) => Promise<void>;
   draft: string;
   sending: boolean;
+  personaName?: string;
+  enterToSend?: boolean;
+  attachment?: AttachmentDraft;
+  selectAttachment: (file: File, kind: AttachmentDraft["kind"]) => void;
+  clearAttachment: () => void;
+  sendStatus: ReturnType<typeof useMessagesPage>["sendStatus"];
+  retrySend: () => Promise<void>;
+  dismissSendStatus: () => void;
   setDraft: Dispatch<SetStateAction<string>>;
   replyTo?: Message | null;
   onCancelReply?: () => void;
@@ -61,7 +84,7 @@ function SelectionToolbar({
   selection,
 }: Readonly<{ selection: NonNullable<MessageInputProps["selection"]> }>) {
   return (
-    <div className="absolute bottom-0 w-full bg-linear-to-b from-transparent via-transparent to-background p-2">
+    <div className="relative w-full shrink-0 border-t border-border bg-background p-2">
       <fieldset className="mx-auto flex min-h-14 max-w-3xl items-center justify-center gap-2 rounded-full md:hidden">
         <legend className="sr-only">Selected message actions</legend>
         <Button
@@ -145,6 +168,14 @@ export default function MessageInput({
   draft,
   setDraft,
   sending,
+  personaName,
+  enterToSend = true,
+  attachment,
+  selectAttachment,
+  clearAttachment,
+  sendStatus,
+  retrySend,
+  dismissSendStatus,
   replyTo,
   onCancelReply,
   editMessage,
@@ -155,6 +186,21 @@ export default function MessageInput({
   saveEdit,
   selection,
 }: Readonly<MessageInputProps>) {
+  const online = useSyncExternalStore(
+    subscribeToConnection,
+    () => navigator.onLine,
+    () => true,
+  );
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    if (!attachment) {
+      setPreview(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(attachment.file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [attachment]);
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const draftId = useId();
   const shortcutHintId = `${draftId}-shortcuts`;
@@ -192,6 +238,7 @@ export default function MessageInput({
   }, [editDeadline]);
 
   const submit = () => {
+    if (!online || sending) return;
     if (editMessage) {
       if (editExpired || editBusy) return;
       void saveEdit().catch((error: unknown) =>
@@ -245,6 +292,79 @@ export default function MessageInput({
 
   return (
     <div className="absolute bottom-0 shrink-0 w-full p-2 bg-linear-to-b from-transparent via-transparent to-background">
+      <div className="mx-auto max-w-3xl space-y-1 px-2 pb-1 text-xs text-text-muted">
+        {!online && <output>Offline. Your draft stays here.</output>}
+        {sendStatus?.state === "sending" && <output>Sending…</output>}
+        {sendStatus?.state === "sent" && online && <output>Sent</output>}
+        {sendStatus?.state === "failed" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert">Could not send. {sendStatus.error}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!online || sending}
+              onClick={() => void retrySend()}
+            >
+              Retry
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={dismissSendStatus}
+            >
+              Dismiss
+            </Button>
+          </div>
+        )}
+
+        {!editMessage && attachment && (
+          <div className="flex items-center gap-2 rounded-lg bg-secondary px-2 py-1">
+            {preview &&
+              (attachment.kind === "image" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={preview}
+                  alt="Preview"
+                  className="size-12 rounded object-contain"
+                />
+              ) : (
+                <audio
+                  src={preview}
+                  controls
+                  preload="none"
+                  className="w-48 max-w-full"
+                  aria-label="Preview voice note"
+                >
+                  <track kind="captions" />
+                </audio>
+              ))
+            }
+
+            <p className="min-w-0 flex-1 truncate">{attachment.file.name}</p>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={sending}
+              aria-label="Remove attachment"
+              onClick={clearAttachment}
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+
+        {!editMessage && (
+          <MessageAttachmentPicker
+            disabled={sending}
+            select={selectAttachment}
+          />
+        )}
+      </div>
+
       <Popover
         open={contextOpen}
         onOpenChange={(open) => {
@@ -267,22 +387,6 @@ export default function MessageInput({
             </label>
 
             <InputGroup className="flex min-w-0 gap-2 px-1 border-none rounded-full has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-              {!editMessage && (
-                <InputGroupAddon>
-                  <Button
-                    type="button"
-                    size={"icon"}
-                    variant={"ghost"}
-                    aria-label="Add files/content"
-                    disabled
-                    title="File attachments are not available yet"
-                    className="size-9 shrink-0 rounded-full"
-                  >
-                    <PlusIcon />
-                  </Button>
-                </InputGroupAddon>
-              )}
-
               <InputGroupTextarea
                 id={draftId}
                 name="message"
@@ -317,6 +421,7 @@ export default function MessageInput({
                   } else if (
                     event.key === "Enter" &&
                     !event.shiftKey &&
+                    enterToSend &&
                     !isImeComposing
                   ) {
                     event.preventDefault();
@@ -358,9 +463,11 @@ export default function MessageInput({
                   <Button
                     type="submit"
                     disabled={
+                      !online ||
                       sending ||
                       editBusy ||
-                      !(editMessage ? editText : draft).trim() ||
+                      (!(editMessage ? editText : draft).trim() &&
+                        (Boolean(editMessage) || !attachment)) ||
                       editExpired
                     }
                     size={"icon"}
@@ -462,9 +569,9 @@ export default function MessageInput({
       </Popover>
 
       <TypographyP id={shortcutHintId} className="sr-only">
-        {editMessage
-          ? "Press Enter to save, Shift+Enter for a new line."
-          : "Press Enter to send, Shift+Enter for a new line."}
+        {enterToSend
+          ? `Press Enter to ${editMessage ? "save" : "send"}, Shift+Enter for a new line.`
+          : "Press Enter for a new line."}
       </TypographyP>
     </div>
   );

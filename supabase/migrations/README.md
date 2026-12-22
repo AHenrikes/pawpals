@@ -53,9 +53,11 @@ history needs a separate migration-history cutover before using this baseline.
   names, usernames and the latest visible preview. `message_thread_page`
   returns the authorized summary with the latest page, older pages or changes
   since a message cursor. The page size is 100 messages.
-- Direct messages use participant-only Realtime events and the history
-  visibility cutoff. Group chats poll for changes while visible. Clear history
-  is per persona and leaves other participants' copies available.
+- The messaging UI uses private Supabase Broadcast topics owned by the active
+  persona. Postgres sends refresh signals for inbox and thread changes. The
+  UI reloads through the authorized API and polls when Realtime is unavailable.
+  Clear history and Delete for me are per persona and leave other participants'
+  copies available. Legacy direct table reads and Postgres Changes honor both.
 - Direct and group sends share the 30-message per account per minute limit.
   A client message ID allows a retry to return the same message. Reply sends
   validate the target and attach it in the same transaction. Apply
@@ -79,6 +81,18 @@ history needs a separate migration-history cutover before using this baseline.
   covers review and retention.
 - Presence is shared with mutual followers and expires after 150 seconds.
   Unknown activity is shown as unavailable.
+
+- The December 21 messaging migrations add per-fursona preferences, inbox
+  filters, group invitations, search, reactions, private attachments, and push.
+  Apply `20261221010001` through `20261222010002` in order before deploying
+  the matching web build. New group members see history from the time they
+  accept. Existing members retain their prior history. The `admin` platform
+  role can review message reports from the Messages settings section.
+- The `conversation-media` bucket is private. The server validates media
+  before upload and message sends link uploads inside a transaction. The
+  file reader checks membership and per-fursona history visibility on each
+  request. The message maintenance route removes old unreferenced uploads
+  through the Storage API.
 
 ## Media
 

@@ -13,6 +13,7 @@ import SettingsAccount from "./SettingsAccount";
 import SettingsProfile from "./SettingsProfile";
 import SettingsApp from "./SettingsApp";
 import SettingsPrivacy from "./SettingsPrivacy";
+import SettingsMessages from "./SettingsMessages";
 
 type EditProfilePanelProps = {
   initialSection?: EditProfileSection;
@@ -251,6 +252,13 @@ export default function SettingsPage({
           )}
 
           {activeSection === "privacy" && <SettingsPrivacy />}
+          {activeSection === "messages" && (
+            <SettingsMessages
+              actor={currentFursona?.id}
+              name={currentFursona?.display_name}
+              admin={account?.platform_role === "admin"}
+            />
+          )}
           {activeSection === "appearance" && (
             <SettingsApp section="appearance" />
           )}

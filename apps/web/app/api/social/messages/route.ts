@@ -1,6 +1,7 @@
 import { withUser } from "@/lib/auth/withUser";
 import { badRequest, okNoStore, serverError } from "@/lib/api/responses";
 import { isUuid, parseCursor } from "@/lib/api/pagination";
+import { inboxViews } from "@/lib/api/messageRoute";
 import type { NextRequest } from "next/server";
 
 export const GET = withUser(
@@ -10,7 +11,14 @@ export const GET = withUser(
     if (!isUuid(actor)) return badRequest("Select a fursona first.");
     const cursor = parseCursor(request.nextUrl.searchParams, true);
     if (!cursor) return badRequest("Invalid conversation cursor.");
-    const search = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+    const params = request.nextUrl.searchParams;
+    const view = inboxViews.find(
+      (item) => item === (params.get("view") ?? "all"),
+    );
+    const beforePinned = params.get("beforePinned");
+    if (!view || (beforePinned !== null && !["0", "1"].includes(beforePinned)))
+      return badRequest("Invalid inbox filter.");
+    const search = params.get("q")?.trim() ?? "";
     if (search.length > 100)
       return badRequest("Search must be 100 characters or fewer.");
     const { data, error } = await supabase
@@ -20,6 +28,8 @@ export const GET = withUser(
         ...cursor,
         p_search: search,
         p_only: null,
+        p_view: view,
+        p_before_pinned: beforePinned === "1",
       });
     if (error) return serverError(error.message);
     return okNoStore(data);

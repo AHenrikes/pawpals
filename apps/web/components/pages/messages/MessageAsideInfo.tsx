@@ -7,11 +7,9 @@ import {
   BellIcon,
   ClockArrowDownIcon,
   ClockArrowUpIcon,
-  CrownIcon,
   Edit3Icon,
   LogOutIcon,
   NotebookPenIcon,
-  PlusIcon,
   QrCodeIcon,
   SaveIcon,
   X,
@@ -42,9 +40,10 @@ import { Drawer, DrawerContent, DrawerTitle } from "@repo/ui/drawer";
 import { type ReactNode } from "react";
 import type { Conversation, Message } from "./MessagesPage";
 import ProfilePreviewCard from "./ProfilePreviewCard";
+import GroupMemberControls, { type GroupMember } from "./GroupMemberControls";
 
-const infoTabs = ["Media", "Links", "Voices", "GIFs"] as const;
-const groupInfoTabs = ["Members", "Media", "Links", "GIFs"] as const;
+const infoTabs = ["Links", "GIFs"] as const;
+const groupInfoTabs = ["Members", "Links", "GIFs"] as const;
 const urlPattern = /https?:\/\/[^\s]+/gi;
 
 function useMediaQuery(query: string) {
@@ -62,27 +61,17 @@ function useMediaQuery(query: string) {
 type InfoTab = (typeof infoTabs)[number];
 type GroupInfoTab = (typeof groupInfoTabs)[number];
 
-type GroupMember = {
-  id: string;
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-  isOwner: boolean;
-  isCurrentUser?: boolean;
-};
-
 type GroupInfo = {
   name: string;
   muted: boolean;
   owner: GroupMember | null;
   members: GroupMember[];
+  invitations?: { id: string; displayName: string }[];
 };
 
 function EmptyTab({ tab }: Readonly<{ tab: InfoTab }>) {
   const labels: Record<InfoTab, string> = {
-    Media: "File attachments are not available yet.",
     Links: "No links shared yet.",
-    Voices: "Voice messages are not available yet.",
     GIFs: "No GIFs shared yet.",
   };
 
@@ -142,7 +131,7 @@ function InfoTabContent({
         ))}
       </ul>
     ) : (
-      <EmptyTab tab={activeTab === "Members" ? "Media" : activeTab} />
+      <EmptyTab tab={activeTab === "Members" ? "Links" : activeTab} />
     );
   }
 }
@@ -216,7 +205,12 @@ function Tabs({
 
   return (
     <div className="space-y-3">
-      <fieldset className="grid min-w-0 grid-cols-4 gap-1 rounded-lg border-0 bg-secondary p-1">
+      <fieldset
+        className={cn(
+          "grid min-w-0 gap-1 rounded-lg border-0 bg-secondary p-1",
+          tabs.length === 2 ? "grid-cols-2" : "grid-cols-3",
+        )}
+      >
         <legend className="sr-only">Conversation information category</legend>
         {tabs.map((tab) => (
           <Button
@@ -273,76 +267,6 @@ function Tabs({
         </p>
       )}
     </div>
-  );
-}
-
-function GroupMembers({ members }: Readonly<{ members: GroupMember[] }>) {
-  return (
-    <section
-      aria-labelledby="group-members-heading"
-      className="bg-secondary rounded-lg p-1"
-    >
-      <div className="flex justify-between items-center p-1">
-        <span className="space-x-2 px-2">
-          <TypographyXSmall>2 / {members.length}</TypographyXSmall>
-          <TypographyXSmall className="text-text-muted">
-            Online
-          </TypographyXSmall>
-        </span>
-
-        <Button
-          variant={"ghost"}
-          aria-label="Add more members"
-          title="Add member"
-          // disabled={!members.isOwner}
-          className="text-text-muted"
-        >
-          <PlusIcon aria-hidden="true" />
-        </Button>
-      </div>
-
-      <ul className="m-0 list-none p-0">
-        {members.map((member) => (
-          <Button
-            key={member.id}
-            variant={"ghost"}
-            className="flex min-h-14 w-full justify-between rounded-lg px-2"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Avatar>
-                <AvatarImage
-                  src={avatarImageSrc(member.avatarUrl, 96)}
-                  alt=""
-                />
-                <AvatarFallback>
-                  {getInitials(member.displayName)}
-                </AvatarFallback>
-              </Avatar>
-
-              <div className="min-w-0 flex-1 gap-1">
-                <TypographySmall className="block truncate text-start font-medium">
-                  {member.displayName}
-                </TypographySmall>
-
-                <TypographyXSmall className="block truncate text-start text-text-muted">
-                  Online
-                </TypographyXSmall>
-              </div>
-            </div>
-
-            {member.isOwner && (
-              <span className="shrink-0">
-                <CrownIcon
-                  aria-hidden="true"
-                  className="size-4 m-2 text-primary"
-                />
-                <span className="sr-only">Group owner</span>
-              </span>
-            )}
-          </Button>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -432,6 +356,7 @@ function GroupInfoAside({
         { muted },
       );
       setGroup((current) => (current ? { ...current, muted } : current));
+      onGroupUpdated?.();
       toast.success(muted ? "Group muted" : "Group notifications enabled");
     } catch {
       toast.error("Could not update group notifications.");
@@ -591,7 +516,18 @@ function GroupInfoAside({
               messages={messages}
               defaultTab="Members"
               tabs={groupInfoTabs}
-              membersContent={<GroupMembers members={group?.members ?? []} />}
+              membersContent={
+                <GroupMemberControls
+                  id={conversation.id}
+                  members={group?.members ?? []}
+                  pending={group?.invitations ?? []}
+                  isOwner={isOwner}
+                  updated={() => {
+                    setAttempt((value) => value + 1);
+                    onGroupUpdated?.();
+                  }}
+                />
+              }
             />
           </div>
 

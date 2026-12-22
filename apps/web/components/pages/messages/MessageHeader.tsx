@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@repo/ui/button";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 import { cn } from "@repo/ui/lib/utils";
 import { TypographyXSmall } from "@repo/ui/typography";
 import { useMessagePresence } from "@/providers/MessagePresenceProvider";
@@ -20,6 +20,12 @@ export type MessageHeaderActions = {
 type MessageHeaderProps = MessageHeaderActions & {
   selected: Conversation;
   standalone: boolean;
+  onOpenLibrary: () => void;
+  onChatPreferences: (settings: {
+    pinned?: boolean;
+    muted?: boolean;
+    marked_unread?: boolean;
+  }) => Promise<void>;
 };
 
 function BackToChats() {
@@ -44,6 +50,8 @@ export default function MessageHeader({
   onCloseChat,
   onClearChat,
   onSafetyUpdated,
+  onOpenLibrary,
+  onChatPreferences,
 }: Readonly<MessageHeaderProps>) {
   const isGroup = selected.id.startsWith("g_");
   const presence = useMessagePresence(isGroup ? "" : selected.peer_id);
@@ -92,11 +100,25 @@ export default function MessageHeader({
         </span>
       </Button>
 
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        className="size-11 shrink-0"
+        aria-label="Search, pins, and shared media"
+        onClick={onOpenLibrary}
+      >
+        <SearchIcon aria-hidden="true" />
+      </Button>
+
       <MessageActionsMenu
         conversationId={selected.id}
         username={isGroup ? undefined : selected.username}
         canBlock={selected.can_block ?? !isGroup}
         blocked={selected.blocked_by_me ?? false}
+        pinned={selected.pinned_chat ?? false}
+        muted={selected.muted ?? false}
+        onPreferences={onChatPreferences}
         onUpdated={onSafetyUpdated}
         onClose={onCloseChat}
         onClear={onClearChat}

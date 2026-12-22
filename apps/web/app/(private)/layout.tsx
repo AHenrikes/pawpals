@@ -7,6 +7,7 @@ import { AppPreferencesProvider } from "@/providers/AppPreferencesProvider";
 import { PageTransitionProvider } from "@/components/transitions/PageTransitionProvider";
 import { MessageDraftProvider } from "@/providers/MessageDraftProvider";
 import { MessagePresenceProvider } from "@/providers/MessagePresenceProvider";
+import { MessageRealtimeProvider } from "@/providers/MessageRealtimeProvider";
 import { type Metadata } from "next";
 import ThemeSyncController from "@/providers/ThemeSyncController";
 
@@ -26,7 +27,9 @@ export default async function PrivateLayout({
             <ThemeSyncController />
 
             <MessageDraftProvider key={account.id}>
-              <MessagePresenceProvider>{children}</MessagePresenceProvider>
+              <MessagePresenceProvider>
+                <MessageRealtimeProvider>{children}</MessageRealtimeProvider>
+              </MessagePresenceProvider>
             </MessageDraftProvider>
           </UserProvider>
         </QueryProvider>

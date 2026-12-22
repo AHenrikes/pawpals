@@ -1,7 +1,8 @@
 import { isUuid } from "@/lib/api/pagination";
 import { withUser } from "@/lib/auth/withUser";
 import { badRequest, okNoStore, serverError } from "@/lib/api/responses";
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
+import { dispatchMessagePush } from "@/lib/api/messagePush";
 
 export const POST = withUser(
   async ({ supabase, account }, request: NextRequest) => {
@@ -30,8 +31,11 @@ export const POST = withUser(
         p_peers: body.peerIds,
       });
     if (error?.code === "42501")
-      return badRequest("Group members must be mutuals.");
+      return badRequest(
+        "One or more fursonas cannot receive a group invitation.",
+      );
     if (error) return serverError(error.message);
+    after(dispatchMessagePush);
     return okNoStore({ id: `g_${data}` });
   },
 );

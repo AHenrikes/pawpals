@@ -2,6 +2,15 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
+  if (
+    [
+      "/message-push.js",
+      "/manifest.webmanifest",
+      "/api/internal/message-push",
+    ].includes(request.nextUrl.pathname)
+  ) {
+    return NextResponse.next({ request });
+  }
   let supabaseResponse = NextResponse.next({ request });
 
   // With Fluid compute, don't put this client in a global environment

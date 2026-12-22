@@ -7,6 +7,8 @@ import { Button } from "@repo/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/popover";
 import { api } from "@/lib/api/api-client";
 import { useUser } from "@/providers/UserProvider";
+import { useConversationInbox } from "@/components/pages/messages/useConversationInbox";
+import { useMessagePreferences } from "@/hooks/social/messages/useMessagePreferences";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import {
   TypographyH2,
@@ -36,6 +38,18 @@ export function NotificationBell() {
   const [busy, setBusy] = useState<string | null>(null);
   const fursonaId = currentFursona?.id;
   const username = currentFursona?.username;
+  const messageSettings = useMessagePreferences(fursonaId);
+  const messageAlerts = useConversationInbox({
+    actor: fursonaId,
+    query: "",
+    enabled: Boolean(fursonaId) && messageSettings.data?.alerts !== "off",
+    visible: true,
+    view: "alerts",
+  });
+  const messageAlertCount =
+    messageSettings.data?.alerts === "off"
+      ? 0
+      : messageAlerts.conversations.length + messageAlerts.invitations.length;
 
   useEffect(() => {
     setRequests([]);
@@ -84,7 +98,8 @@ export function NotificationBell() {
     };
   }, [fursonaId, followRequestAlerts, open, loadRequests]);
 
-  const badgeCount = followRequestAlerts ? requests.length : 0;
+  const badgeCount =
+    (followRequestAlerts ? requests.length : 0) + messageAlertCount;
   const reviewHref = username ? `/@${username}?connections=requests` : null;
 
   async function respond(followerId: string, accept: boolean) {
@@ -115,7 +130,7 @@ export function NotificationBell() {
           variant="outline"
           aria-label={
             badgeCount
-              ? `Notifications, ${badgeCount} pending follow requests`
+              ? `Notifications, ${badgeCount} unread alerts`
               : "Notifications"
           }
           className="glass-control relative rounded-full"
@@ -142,6 +157,46 @@ export function NotificationBell() {
             <TypographyXSmall>{requests.length} pending</TypographyXSmall>
           )}
         </div>
+
+        {messageAlertCount > 0 && (
+          <section
+            aria-label="Message alerts"
+            className="space-y-2 rounded-lg border border-border p-3"
+          >
+            <h3 className="text-sm font-semibold">Messages</h3>
+            {messageAlerts.invitations.length > 0 && (
+              <Link
+                href="/messages?view=requests"
+                onClick={() => setOpen(false)}
+                className="flex min-h-11 items-center gap-2 underline"
+              >
+                {messageAlerts.invitations.length} group{" "}
+                {messageAlerts.invitations.length === 1
+                  ? "invitation"
+                  : "invitations"}
+              </Link>
+            )}
+            {messageAlerts.conversations.slice(0, 5).map((chat) => (
+              <Link
+                key={chat.id}
+                href={`/messages?conversation=${chat.id}&view=${chat.request_state === "received" ? "requests" : "unread"}`}
+                className="flex min-h-11 flex-col justify-center rounded px-2 hover:bg-secondary"
+                onClick={() => setOpen(false)}
+              >
+                <span className="truncate text-sm font-medium">
+                  {chat.display_name}
+                </span>
+                <span className="truncate text-xs text-text-muted">
+                  {chat.request_state === "received"
+                    ? "Message request"
+                    : messageSettings.data?.show_previews && chat.last_message
+                      ? chat.last_message
+                      : "Unread messages"}
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
 
         {!fursonaId && (
           <TypographyP className="text-sm text-text-muted">

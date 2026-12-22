@@ -34,3 +34,30 @@ from that device.
 
 Use the [repository checks](../../README.md#verify-changes). For messaging
 changes, test with two accounts and distinct active personas.
+
+## Message uploads and push alerts
+
+Set `SUPABASE_SERVICE_ROLE_KEY` on the web server to enable private chat
+uploads and maintenance. Keep it server-only. Apply the messaging migrations
+before starting the new web build. Photos and voice notes accept up to 4 MB per
+message.
+
+To enable browser push, provision a VAPID key pair with
+`npm exec --workspace=@pawpals/web -- web-push generate-vapid-keys`. Set
+`WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, and `WEB_PUSH_SUBJECT`. Use a
+contact URL or a `mailto:` address for the subject. Set `CRON_SECRET` on the
+web server. In Supabase Vault, store the web HTTPS origin as
+`pawpals_web_origin` and the matching secret as `pawpals_message_cron_secret`.
+Run the [Supabase Cron setup SQL](../../supabase/snippets/schedule_message_maintenance.sql).
+The job runs every minute to retry alerts and remove unreferenced uploads after
+a day. Message sends also try immediate delivery.
+
+Check the Cron run and the HTTP result independently. Cron records when pg_net
+queues the request. The web route returns an HTTP failure when it cannot process
+the batch or clean up uploads. Alert on those failures, missing runs, and
+repeated `Message notifications need attention` logs, which include retry and
+exhaustion counts and the age of the oldest claimed job.
+
+Enable push from **Settings → Messages** on each device. Push needs a secure
+origin. On iOS and iPadOS, add Pawpals to the Home Screen and enable push from
+there. The browser permission prompt appears when the member enables push.

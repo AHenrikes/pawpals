@@ -7,7 +7,7 @@ import {
 } from "react";
 import { api } from "@/lib/api/api-client";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
-import { useSupabaseClient } from "@/hooks/useSupabaseClient";
+import { useMessageRealtime } from "@/providers/MessageRealtimeProvider";
 import type { Conversation, Message } from "./useMessagesPage";
 
 type HistoryPage = {
@@ -28,12 +28,20 @@ function mergeMessages(current: Message[], incoming: Message[]) {
   return [...messages.values()].sort(compareMessages);
 }
 
-export function useMessageThread(id: string | null, visible: boolean) {
-  const supabase = useSupabaseClient();
+export function useMessageThread(
+  id: string | null,
+  visible: boolean,
+  actor?: string,
+) {
+  const { connected, subscribe } = useMessageRealtime();
+  const key = actor && id ? `${actor}/${id}` : null;
   const [snapshot, setSnapshot] = useState<
-    (HistoryPage & { id: string }) | null
+    (HistoryPage & { key: string }) | null
   >(null);
-  const [loadError, setLoadError] = useState<{ id: string; message: string }>();
+  const [loadError, setLoadError] = useState<{
+    key: string;
+    message: string;
+  }>();
   const [olderLoading, setOlderLoading] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const active = useRef<string | null>(null);
@@ -47,11 +55,11 @@ export function useMessageThread(id: string | null, visible: boolean) {
   const [clearing, setClearing] = useState(false);
   const isClearing = useRef(false);
 
-  const thread = snapshot?.id === id ? snapshot : null;
-  const error = loadError?.id === id ? loadError.message : "";
+  const thread = snapshot?.key === key ? snapshot : null;
+  const error = loadError?.key === key ? loadError.message : "";
 
   useLayoutEffect(() => {
-    active.current = id;
+    active.current = key;
     newestFetched.current = undefined;
     clearedAt.current = null;
     acknowledged.current = null;
@@ -64,11 +72,11 @@ export function useMessageThread(id: string | null, visible: boolean) {
       request.current?.abort();
       request.current = null;
     };
-  }, [id]);
+  }, [key]);
 
   const refresh = useCallback(
     async (replacePending = false, reconcile = false) => {
-      if (!id || active.current !== id || isClearing.current) return;
+      if (!id || !key || active.current !== key || isClearing.current) return;
       if (request.current && !replacePending) return;
       request.current?.abort();
       const controller = new AbortController();
@@ -127,8 +135,8 @@ export function useMessageThread(id: string | null, visible: boolean) {
           cursor = newestFetched.current;
           const keepHistory = Boolean(previousNewest) && !cutoffChanged;
           setSnapshot((previous) => {
-            const next = { ...result, id };
-            if (!keepHistory || previous?.id !== id) return next;
+            const next = { ...result, key };
+            if (!keepHistory || previous?.key !== key) return next;
             if (isDelta) {
               return {
                 ...next,
@@ -154,7 +162,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
         } while (more);
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setLoadError({ id, message: getErrorMessage(cause) });
+          setLoadError({ key, message: getErrorMessage(cause) });
           if (
             cause &&
             typeof cause === "object" &&
@@ -167,50 +175,25 @@ export function useMessageThread(id: string | null, visible: boolean) {
         if (request.current === controller) request.current = null;
       }
     },
-    [id],
+    [id, key],
   );
 
   useEffect(() => {
     if (!id || !visible) return;
-    void refresh(false, true);
-    let activeSubscription = true;
-    let poll: number | undefined;
+    void refresh(true, true);
     let debounce: number | undefined;
     let reconcilePending = false;
-    const startPolling = (interval: number) => {
-      window.clearInterval(poll);
-      poll = window.setInterval(() => void refresh(false, true), interval);
-    };
-    startPolling(10_000);
     const onMessageChange = (reconcile: boolean) => {
-      if (!activeSubscription) return;
       reconcilePending ||= reconcile;
       window.clearTimeout(debounce);
       debounce = window.setTimeout(() => void refreshAfterPending(), 200);
     };
-    const changes = {
-      schema: "social",
-      table: "direct_messages",
-      filter: `conversation_id=eq.${id}`,
-    };
-    const channel = id.startsWith("g_")
-      ? null
-      : supabase
-          .channel(`direct-messages:${id}`)
-          .on("postgres_changes", { ...changes, event: "INSERT" }, () =>
-            onMessageChange(false),
-          )
-          .on("postgres_changes", { ...changes, event: "UPDATE" }, () =>
-            onMessageChange(true),
-          )
-          .subscribe((status) => {
-            if (!activeSubscription) return;
-            startPolling(status === "SUBSCRIBED" ? 60_000 : 10_000);
-            if (status === "SUBSCRIBED") {
-              reconcilePending = true;
-              void refreshAfterPending();
-            }
-          });
+    const unsubscribe = subscribe(({ chat, reconcile }) => {
+      if (chat === id) onMessageChange(reconcile);
+    });
+    const reconcile = () => onMessageChange(true);
+    const poll = window.setInterval(reconcile, connected ? 60_000 : 10_000);
+    window.addEventListener("online", reconcile);
 
     // A notification arriving during a fetch schedules a follow-up fetch.
     function refreshAfterPending() {
@@ -224,12 +207,12 @@ export function useMessageThread(id: string | null, visible: boolean) {
     }
 
     return () => {
-      activeSubscription = false;
+      unsubscribe();
       window.clearInterval(poll);
       window.clearTimeout(debounce);
-      if (channel) void supabase.removeChannel(channel);
+      window.removeEventListener("online", reconcile);
     };
-  }, [id, refresh, supabase, visible]);
+  }, [connected, id, refresh, subscribe, visible]);
 
   const messages = thread?.messages;
   const newestId = messages?.at(-1)?.id;
@@ -260,12 +243,12 @@ export function useMessageThread(id: string | null, visible: boolean) {
       void api
         .patch(`/api/social/messages/${id}`, { messageId: newestId })
         .then(() => {
-          if (active.current === id) acknowledged.current = newestId;
+          if (active.current === key) acknowledged.current = newestId;
         })
         .catch(() => {});
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [atBottom, clearing, error, id, newestId, visible]);
+  }, [atBottom, clearing, error, id, key, newestId, visible]);
 
   const loadOlderMessages = async () => {
     const oldest = thread?.messages[0];
@@ -281,7 +264,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
       const result = await api.get<HistoryPage>(
         `/api/social/messages/${id}?${params}`,
       );
-      if (generation !== version.current || active.current !== id) return;
+      if (generation !== version.current || active.current !== key) return;
       if (clearedAt.current !== result.clearedAt) {
         await refresh();
         return;
@@ -295,7 +278,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
         };
       }
       setSnapshot((current) =>
-        current?.id === id
+        current?.key === key
           ? {
               ...current,
               messages: mergeMessages(current.messages, result.messages),
@@ -304,7 +287,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
           : current,
       );
     } finally {
-      if (active.current === id) setOlderLoading(false);
+      if (active.current === key) setOlderLoading(false);
     }
   };
 
@@ -319,12 +302,12 @@ export function useMessageThread(id: string | null, visible: boolean) {
       const result = await api.delete<{ clearedAt: string }>(
         `/api/social/messages/${id}`,
       );
-      if (active.current !== id) return;
+      if (active.current !== key) return;
       newestFetched.current = undefined;
       clearedAt.current = result.clearedAt;
       acknowledged.current = null;
       setSnapshot((current) =>
-        current?.id === id
+        current?.key === key
           ? {
               ...current,
               messages: [],
@@ -353,9 +336,9 @@ export function useMessageThread(id: string | null, visible: boolean) {
       messageId: string,
       update: (message: Message) => Message | null,
     ) {
-      if (active.current !== id) return;
+      if (active.current !== key) return;
       setSnapshot((current) =>
-        current?.id === id
+        current?.key === key
           ? {
               ...current,
               messages: current.messages.flatMap((message) =>
@@ -368,6 +351,7 @@ export function useMessageThread(id: string | null, visible: boolean) {
     setScroller: useCallback((element: HTMLDivElement | null) => {
       scroller.current = element;
     }, []),
+    atBottom,
     setAtBottom,
   };
 }

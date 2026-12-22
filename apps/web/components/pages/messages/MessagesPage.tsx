@@ -83,11 +83,22 @@ function MessagesWorkspace({
       >
         <MessageAside
           standalone={standalone}
+          view={page.view}
+          setView={page.setInboxView}
+          invitations={inbox.invitations}
+          answerInvitation={page.answerInvitation}
           query={page.query}
           setQuery={page.setQuery}
           userLoading={page.userLoading}
           error={inboxError}
-          visible={inbox.conversations}
+          visible={
+            page.preferences?.show_previews !== true
+              ? inbox.conversations.map((item) => ({
+                  ...item,
+                  last_message: item.last_message ? "Preview hidden" : null,
+                }))
+              : inbox.conversations
+          }
           loading={inbox.loading}
           loadConversations={inbox.loadConversations}
           selectConversation={page.selectConversation}
@@ -101,6 +112,18 @@ function MessagesWorkspace({
 
         <ConversationPane
           selected={chat?.conversation}
+          atBottom={thread.atBottom}
+          setAtBottom={thread.setAtBottom}
+          onReaction={page.reactToMessage}
+          onChatPreferences={page.setChatPreferences}
+          personaName={page.currentFursona?.display_name}
+          enterToSend={page.preferences?.enter_to_send}
+          attachment={page.attachment}
+          selectAttachment={page.selectAttachment}
+          clearAttachment={page.clearAttachment}
+          sendStatus={page.sendStatus}
+          retrySend={page.retrySend}
+          dismissSendStatus={page.dismissSendStatus}
           standalone={standalone}
           messagesLoading={thread.loading}
           messages={chat?.messages ?? []}

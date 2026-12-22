@@ -11,6 +11,7 @@ export const settingsGroups = [
     label: "App settings",
     items: [
       { id: "notifications", label: "Notifications" },
+      { id: "messages", label: "Messages" },
       { id: "appearance", label: "Appearance" },
     ],
   },
@@ -25,6 +26,7 @@ const sectionLabels: Record<SettingsSectionId, string> = {
   privacy: "Privacy & safety",
   notifications: "Notifications",
   appearance: "Appearance",
+  messages: "Messages",
 };
 
 export const settingsSearchItems: {
@@ -97,6 +99,24 @@ export const settingsSearchItems: {
     title: "Follow request alerts",
     anchor: "follow-request-alerts",
     keywords: "badge bell",
+  },
+  {
+    section: "messages",
+    title: "Message privacy",
+    anchor: "message-privacy",
+    keywords: "direct messages dms requests group invite mutual followers",
+  },
+  {
+    section: "messages",
+    title: "Message alerts",
+    anchor: "message-alerts",
+    keywords: "notification push mute preview requests",
+  },
+  {
+    section: "messages",
+    title: "Message composer",
+    anchor: "message-composer",
+    keywords: "keyboard enter send",
   },
   {
     section: "appearance",

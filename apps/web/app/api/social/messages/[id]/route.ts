@@ -1,6 +1,7 @@
 import { withUser } from "@/lib/auth/withUser";
 import { badRequest, okNoStore, serverError } from "@/lib/api/responses";
-import { NextResponse } from "next/server";
+import { dispatchMessagePush } from "@/lib/api/messagePush";
+import { after, NextResponse } from "next/server";
 import { isUuid, parseCursor } from "@/lib/api/pagination";
 import type { NextRequest } from "next/server";
 
@@ -142,6 +143,7 @@ export const POST = withUser(
         },
       );
     if (error) return serverError(error.message);
+    after(dispatchMessagePush);
     return okNoStore({ message: data });
   },
 );

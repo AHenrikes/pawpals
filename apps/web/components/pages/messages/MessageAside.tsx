@@ -14,10 +14,17 @@ import {
   TypographyXSmall,
 } from "@repo/ui/typography";
 import { type Conversation } from "./MessagesPage";
+import type { GroupInvitation, InboxView } from "./useConversationInbox";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
+import GroupInvitationList from "./GroupInvitationList";
+
 
 type MessageAsideProps = {
   standalone: boolean;
+  view: InboxView;
+  setView: (view: InboxView) => void;
+  invitations: GroupInvitation[];
+  answerInvitation: (id: string, accept: boolean) => Promise<void>;
   query: string;
   setQuery: (query: string) => void;
   userLoading: boolean;
@@ -165,9 +172,9 @@ function ConversationItem({
                 : `@${item.username}`)}
           </TypographySmall>
 
-          {item.unread_count > 0 && (
+          {(item.unread_count > 0 || item.marked_unread) && (
             <span className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
-              {item.unread_count}
+              {item.unread_count || "*"}
             </span>
           )}
         </div>
@@ -266,6 +273,10 @@ function ChatListState({
 
 export default function MessageAside({
   standalone,
+  view,
+  setView,
+  invitations,
+  answerInvitation,
   query,
   setQuery,
   userLoading,
@@ -293,42 +304,83 @@ export default function MessageAside({
         <SearchField query={query} setQuery={setQuery} />
       </div>
 
-      {/* mobile chat button */}
-      <Button
-        size="icon"
-        variant="primary"
-        onClick={onNewMessage}
-        aria-label="New message"
-        title="New message"
-        className="absolute bottom-20 right-4 p-6 rounded-full md:hidden"
+      <fieldset
+        aria-label="Inbox filters"
+        className="grid shrink-0 grid-cols-3 gap-1 border-b border-border p-2"
       >
-        <SquarePen aria-hidden="true" />
-      </Button>
-
-      <ChatListState
-        loading={loading}
-        userLoading={userLoading}
-        error={error}
-        visible={visible}
-        query={query}
-        loadConversations={loadConversations}
-        selectConversation={selectConversation}
-        selectedId={selectedId}
-        listTime={listTime}
-      />
-
-      {hasOlderChats && !loading && (
-        <div className="shrink-0 p-3">
+        {(
+          [
+            ["all", "All"],
+            ["unread", "Unread"],
+            ["requests", "Requests"],
+          ] as const
+        ).map(([item, label]) => (
           <Button
-            className="w-full"
-            variant="outline"
-            disabled={olderChatsLoading}
-            onClick={() => void loadOlderChats()}
+            key={item}
+            type="button"
+            variant={view === item ? "secondary" : "ghost"}
+            aria-pressed={view === item}
+            className="min-h-11"
+            onClick={() => setView(item)}
           >
-            {olderChatsLoading ? "Loading older chats…" : "Load older chats"}
+            {label}
           </Button>
-        </div>
-      )}
+        ))}
+      </fieldset>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {view === "requests" && (
+          <GroupInvitationList
+            invitations={invitations}
+            answer={answerInvitation}
+          />
+        )}
+
+        {/* mobile chat button */}
+        <Button
+          size="icon"
+          variant="primary"
+          onClick={onNewMessage}
+          aria-label="New message"
+          title="New message"
+          className="absolute bottom-20 right-4 p-6 rounded-full md:hidden"
+        >
+          <SquarePen aria-hidden="true" />
+        </Button>
+
+        {view === "all" || visible.length > 0 || loading || error ? (
+          <ChatListState
+            loading={loading}
+            userLoading={userLoading}
+            error={error}
+            visible={visible}
+            query={query}
+            loadConversations={loadConversations}
+            selectConversation={selectConversation}
+            selectedId={selectedId}
+            listTime={listTime}
+          />
+        ) : (
+          !invitations.length && (
+            <p className="p-6 text-center text-sm text-text-muted">
+              {view === "unread" ? "You're caught up." : "No pending requests."}
+            </p>
+          )
+        )}
+
+        {hasOlderChats && !loading && (
+          <div className="shrink-0 p-3">
+            <Button
+              className="w-full"
+              variant="outline"
+              disabled={olderChatsLoading}
+              onClick={() => void loadOlderChats()}
+            >
+              {olderChatsLoading ? "Loading older chats…" : "Load older chats"}
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

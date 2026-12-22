@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(33);
 
 insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at) values
   ('a1111111-aaaa-4111-8111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'group-a@example.test', now(), now()),
@@ -51,13 +51,26 @@ select lives_ok($$select social.create_message_group('c1111111-aaaa-4111-8111-11
     'c3333333-aaaa-4333-8333-333333333333'::uuid])$$, 'mutual group can be created');
 select is((select (item->>'member_count')::integer from jsonb_array_elements(
   social.conversation_page('c1111111-aaaa-4111-8111-111111111111')->'conversations') item where left(item->>'id', 2) = 'g_'),
-  3, 'group includes creator and two peers');
+  1, 'only the owner can read a new group while invitations are pending');
 select lives_ok($$select social.send_message_group_message('c1111111-aaaa-4111-8111-111111111111',
   (select substring(item->>'id' from 3)::uuid from jsonb_array_elements(
     social.conversation_page('c1111111-aaaa-4111-8111-111111111111')->'conversations') item where left(item->>'id', 2) = 'g_'), 'hi group')$$,
   'member can send to group');
 reset role;
 select set_config('test.group_id', (select id::text from social.message_groups where name = 'Friends'), true);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a2222222-aaaa-4222-8222-222222222222', true);
+select throws_ok($$select social.message_history_page('c2222222-aaaa-4222-8222-222222222222', current_setting('test.group_id')::uuid, true)$$,
+  '42501', null, 'invited fursona cannot read group before accepting');
+select lives_ok($$select social.respond_message_group_invitation('c2222222-aaaa-4222-8222-222222222222', current_setting('test.group_id')::uuid, true)$$,
+  'invited fursona can join');
+select is(jsonb_array_length(social.message_history_page('c2222222-aaaa-4222-8222-222222222222', current_setting('test.group_id')::uuid, true)->'messages'),
+  0, 'joined member cannot see messages from before joining');
+select set_config('request.jwt.claim.sub', 'a3333333-aaaa-4333-8333-333333333333', true);
+select social.respond_message_group_invitation('c3333333-aaaa-4333-8333-333333333333', current_setting('test.group_id')::uuid, true);
+reset role;
+
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a4444444-aaaa-4444-8444-444444444444', true);

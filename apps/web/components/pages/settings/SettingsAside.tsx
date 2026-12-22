@@ -9,6 +9,7 @@ import {
   CircleUserRoundIcon,
   EyeIcon,
   LogOutIcon,
+  MessageCircleIcon,
   PaletteIcon,
   UserRoundPenIcon,
 } from "lucide-react";
@@ -28,6 +29,7 @@ const sectionIcons = {
   privacy: EyeIcon,
   notifications: BellIcon,
   appearance: PaletteIcon,
+  messages: MessageCircleIcon,
 };
 
 type Props = {

@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { disableBrowserMessagePush } from "@/lib/helpers/browserMessagePush";
 import { api } from "@/lib/api/api-client";
 import {
   clearConversationNotes,
@@ -20,7 +21,7 @@ import { useSupabaseClient } from "@/hooks/useSupabaseClient";
 import { AUTH_ROUTES } from "@/lib/constants/auth";
 import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 import { type PrivateAccountTypes } from "@/types/account";
-import type { FursonaTypes } from "@/types/fursona";
+import { type FursonaTypes } from "@/types/fursona";
 
 export type UserContextType = {
   account: PrivateAccountTypes | null;
@@ -188,6 +189,9 @@ export function UserProvider({
   }, [navigate, refresh, supabase, clearAuthState, setState]);
 
   const signOut = useCallback(async () => {
+    await disableBrowserMessagePush().catch(() =>
+      disableBrowserMessagePush({ locally: true }).catch(() => {}),
+    );
     const { error } = await supabase.auth.signOut();
 
     if (error) throw error;

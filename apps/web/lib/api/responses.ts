@@ -18,6 +18,13 @@ export function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 }
 
+export function forbidden(message = "Access denied") {
+  return NextResponse.json(
+    { error: message },
+    { status: 403, headers: NO_STORE_HEADERS },
+  );
+}
+
 export function notFound(message: string = "Resource not found") {
   return NextResponse.json({ error: message }, { status: 404 });
 }

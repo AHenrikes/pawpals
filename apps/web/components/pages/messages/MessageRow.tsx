@@ -18,6 +18,10 @@ import {
   ContextMenuTrigger,
 } from "@repo/ui/context-menu";
 import { toast } from "@repo/ui/sonner";
+import { Button } from "@repo/ui/button";
+import { Bubble, BubbleContent } from "@repo/ui/bubble";
+import { messageReactions } from "@/lib/api/messageRoute";
+import MessageAttachment from "./MessageAttachment";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { cn } from "@repo/ui/lib/utils";
 import {
@@ -34,6 +38,11 @@ import { TypographySmall } from "@repo/ui/typography";
 
 export default function MessageRow({
   message,
+  chatId,
+  actor,
+  onReaction,
+  onReport,
+  onJump,
   mine,
   senderName,
   senderAvatarUrl,
@@ -53,6 +62,15 @@ export default function MessageRow({
   replySenderName,
 }: Readonly<{
   message: ChatMessage;
+  chatId: string;
+  actor?: string;
+  onReaction: (
+    messageId: string,
+    emoji: string,
+    active: boolean,
+  ) => Promise<void>;
+  onReport: (messageId: string) => void;
+  onJump: (messageId: string) => void;
   mine: boolean;
   senderName: string;
   senderAvatarUrl?: string | null;
@@ -80,7 +98,7 @@ export default function MessageRow({
   const [actionsOpen, setActionsOpen] = useState(false);
   const backdropRef = useRef<HTMLButtonElement>(null);
   const editDeadline = new Date(message.created_at).getTime() + 60_000;
-  const canEdit = mine && now < editDeadline;
+  const canEdit = mine && now < editDeadline && !message.attachment_kind;
 
   useEffect(() => {
     if (!canEdit) return;
@@ -122,6 +140,18 @@ export default function MessageRow({
       }),
     );
   };
+  const toggleReaction = (emoji: string) => {
+    if (busy) return;
+    setBusy(true);
+    void onReaction(
+      message.id,
+      emoji,
+      !message.reactions?.find((reaction) => reaction.emoji === emoji)?.mine,
+    )
+      .catch((cause) => toast.error(getErrorMessage(cause)))
+      .finally(() => setBusy(false));
+  };
+
   const contextMenuItem = [
     {
       label: "Copy text",
@@ -146,6 +176,9 @@ export default function MessageRow({
     },
   ];
 
+  const showBubble =
+    !message.attachment_kind || !["Photo", "Voice note"].includes(message.body);
+
   return (
     <>
       {actionsOpen &&
@@ -167,6 +200,8 @@ export default function MessageRow({
         <ContextMenuTrigger asChild>
           <Message
             align={mine ? "end" : "start"}
+            data-message-id={message.id}
+            tabIndex={-1}
             className={cn(
               selectionMode && "pl-11",
               actionsOpen && "rounded-xl bg-surface/50",
@@ -226,28 +261,76 @@ export default function MessageRow({
               </MessageHeader>
 
               {message.reply_to && (
-                <div
-                  className={cn(
-                    "w-fit max-w-full rounded-md border-l-2 border-primary bg-secondary/60 px-2 py-1 text-xs text-text-muted",
-                    mine && "self-end",
-                  )}
+                <Bubble
+                  variant="muted"
+                  align={mine ? "end" : "start"}
+                  className="max-w-full"
                 >
-                  {replySenderName && (
-                    <span className="block font-medium">{replySenderName}</span>
-                  )}
-                  <span className="block truncate">
-                    {replyPreview ?? "Original message"}
-                  </span>
-                </div>
+                  <BubbleContent
+                    asChild
+                    className="min-h-11 rounded-md border-l-2 border-l-primary px-2 py-1 text-xs text-text-muted motion-reduce:transition-none"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        message.reply_to && onJump(message.reply_to)
+                      }
+                    >
+                      {replySenderName && (
+                        <span className="block font-medium">
+                          {replySenderName}
+                        </span>
+                      )}
+                      <span className="block truncate">
+                        {replyPreview ?? "Jump to original message"}
+                      </span>
+                    </button>
+                  </BubbleContent>
+                </Bubble>
               )}
-              <MessageBubble
-                content={content}
-                mine={mine}
-                timestamp={timestamp}
-                timestampDate={message.created_at}
-                animateOnEntry={animateOnEntry}
-                showTimestamp={showTimestamp}
-              />
+
+              {message.attachment_kind && actor && (
+                <MessageAttachment
+                  chatId={chatId}
+                  messageId={message.id}
+                  actor={actor}
+                  kind={message.attachment_kind}
+                />
+              )}
+
+              {showBubble && (
+                <MessageBubble
+                  content={content}
+                  mine={mine}
+                  timestamp={timestamp}
+                  timestampDate={message.created_at}
+                  animateOnEntry={animateOnEntry}
+                  showTimestamp={showTimestamp}
+                />
+              )}
+
+              {Boolean(message.reactions?.length) && (
+                <fieldset
+                  className="flex flex-wrap gap-1"
+                  aria-label="Reactions"
+                >
+                  {message.reactions?.map((reaction) => (
+                    <Button
+                      type="button"
+                      key={reaction.emoji}
+                      size="sm"
+                      variant={reaction.mine ? "secondary" : "outline"}
+                      aria-pressed={reaction.mine}
+                      aria-label={`${reaction.emoji} reaction, ${reaction.count}`}
+                      className="min-h-11 rounded-full"
+                      disabled={busy}
+                      onClick={() => toggleReaction(reaction.emoji)}
+                    >
+                      {reaction.emoji} {reaction.count}
+                    </Button>
+                  ))}
+                </fieldset>
+              )}
 
               <div className="flex items-center gap-1 px-1.5">
                 {message.pinned && (
@@ -255,17 +338,20 @@ export default function MessageRow({
                     <Pin className="size-3" /> Pinned
                   </span>
                 )}
+
                 {message.edited_at && (
                   <span className="text-xs text-text-muted">Edited</span>
                 )}
               </div>
 
-              {content.text && !content.text.emojiOnly && showTimestamp && (
-                <MessageFooter className="gap-1 text-text-muted px-1.5">
-                  <time dateTime={message.created_at}>{timestamp}</time>
-                </MessageFooter>
-              )}
+              {showTimestamp &&
+                (!showBubble || (content.text && !content.text.emojiOnly)) && (
+                  <MessageFooter className="gap-1 text-text-muted px-1.5">
+                    <time dateTime={message.created_at}>{timestamp}</time>
+                  </MessageFooter>
+                )}
             </MessageContent>
+
             <button
               type="button"
               className="sr-only focus:not-sr-only focus:absolute focus:bottom-0 focus:right-0 focus:z-10 focus:rounded-lg focus:bg-background focus:p-2"
@@ -316,6 +402,31 @@ export default function MessageRow({
           >
             <ForwardIcon className="size-4.5" /> Forward
           </ContextMenuItem>
+
+          <fieldset
+            className="grid grid-cols-6 gap-1 py-1"
+            aria-label="Quick reactions"
+          >
+            {messageReactions.map((emoji) => (
+              <ContextMenuItem
+                key={emoji}
+                aria-label={`React with ${emoji}`}
+                className="min-h-11 justify-center px-1"
+                onSelect={() => toggleReaction(emoji)}
+              >
+                {emoji}
+              </ContextMenuItem>
+            ))}
+          </fieldset>
+
+          {!mine && (
+            <ContextMenuItem
+              className="min-h-11"
+              onSelect={() => onReport(message.id)}
+            >
+              Report message
+            </ContextMenuItem>
+          )}
 
           {mine && canEdit && (
             <ContextMenuItem

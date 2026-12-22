@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { ArrowDown, MessageCircle } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, type UIEvent } from "react";
 import { Button } from "@repo/ui/button";
@@ -16,6 +16,9 @@ import MessageInput, { type MessageInputProps } from "./MessageInput";
 import MessageHeader, { type MessageHeaderActions } from "./MessageHeader";
 import MessageInfoAside from "./MessageAsideInfo";
 import ForwardMessageDialog from "./ForwardMessageDialog";
+import ConversationLibrary from "./ConversationLibrary";
+import ReportMessageDialog from "./ReportMessageDialog";
+import { api } from "@/lib/api/api-client";
 
 type ConversationPaneProps = MessageInputProps &
   Omit<MessageHeaderActions, "onOpenInfo" | "onSafetyUpdated"> &
@@ -28,9 +31,19 @@ type ConversationPaneProps = MessageInputProps &
     | "onEdit"
     | "onToggleSelection"
     | "selectedMessages"
+    | "onJump"
+    | "onReport"
+    | "unreadMessageId"
   > & {
     selected?: Conversation;
     standalone: boolean;
+    atBottom: boolean;
+    setAtBottom: (value: boolean) => void;
+    onChatPreferences: (settings: {
+      pinned?: boolean;
+      muted?: boolean;
+      marked_unread?: boolean;
+    }) => Promise<void>;
     onMessagesScroll: (event: UIEvent<HTMLDivElement>) => void;
     chatError: string;
     loading: boolean;
@@ -59,6 +72,10 @@ function ConversationView({
   messages,
   currentFursona,
   standalone,
+  atBottom,
+  setAtBottom,
+  onChatPreferences,
+  onReaction,
   onCloseChat,
   onClearChat,
   loadConversation,
@@ -77,6 +94,14 @@ function ConversationView({
   sendMedia,
   draft,
   sending,
+  personaName,
+  enterToSend,
+  attachment,
+  selectAttachment,
+  clearAttachment,
+  sendStatus,
+  retrySend,
+  dismissSendStatus,
   setDraft,
   messageAction,
   forwardMessage,
@@ -91,13 +116,32 @@ function ConversationView({
   saveEdit,
 }: Omit<ConversationPaneProps, "chatError"> & { selected: Conversation }) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [reportId, setReportId] = useState<string>();
+  const [contextMessages, setContextMessages] = useState<Message[]>();
+  const [jumpTarget, setJumpTarget] = useState<string>();
+  const displayedMessages = contextMessages ?? messages;
+  const [unreadMessageId] = useState(() => {
+    if (!selected.unread_count && !selected.marked_unread) return undefined;
+    return (
+      messages.find(
+        (message) =>
+          message.sender_fursona_id !== currentFursona?.id &&
+          (!selected.last_read_at ||
+            message.created_at > selected.last_read_at ||
+            (message.created_at === selected.last_read_at &&
+              selected.last_read_id &&
+              message.id > selected.last_read_id)),
+      )?.id ?? messages.at(-1)?.id
+    );
+  });
   const [selectedMessages, setSelectedMessages] = useState<string[]>([]);
   const [forwarding, setForwarding] = useState<{
     messages: Message[];
     bulk?: boolean;
   }>();
   const forwardTrigger = useRef<HTMLElement | null>(null);
-  const selectedMessageRows = messages.filter((message) =>
+  const selectedMessageRows = displayedMessages.filter((message) =>
     selectedMessages.includes(message.id),
   );
   const openForwarding = (messages: Message[], bulk = false) => {
@@ -145,6 +189,41 @@ function ConversationView({
     },
     [setMessageScroller],
   );
+  const jumpToMessage = async (id: string) => {
+    setAtBottom(false);
+    if (!displayedMessages.some((message) => message.id === id)) {
+      const page = await api.get<{ messages: Message[] }>(
+        `/api/social/messages/${selected.id}/details?mode=context&message=${encodeURIComponent(id)}`,
+      );
+      if (!page.messages.some((message) => message.id === id))
+        throw new Error("This message is unavailable.");
+      setContextMessages([...page.messages].reverse());
+      setSelectedMessages([]);
+    }
+    setJumpTarget(id);
+  };
+  const jumpToLatest = () => {
+    setJumpTarget(undefined);
+    setContextMessages(undefined);
+    setSelectedMessages([]);
+    setAtBottom(true);
+    requestAnimationFrame(() => {
+      if (history.current)
+        history.current.scrollTop = history.current.scrollHeight;
+    });
+  };
+  useEffect(() => {
+    if (!jumpTarget) return;
+    const frame = requestAnimationFrame(() => {
+      const row = history.current?.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(jumpTarget)}"]`,
+      );
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "center" });
+      setJumpTarget(undefined);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jumpTarget]);
   useEffect(
     () => () => {
       cancelAnimationFrame(scrollFrame.current);
@@ -153,7 +232,7 @@ function ConversationView({
     [],
   );
   const handleHistoryScroll = (event: UIEvent<HTMLDivElement>) => {
-    onMessagesScroll(event);
+    if (!contextMessages) onMessagesScroll(event);
     const scroller = event.currentTarget;
     if (scrollFrame.current) return;
     scrollFrame.current = requestAnimationFrame(() => {
@@ -208,6 +287,8 @@ function ConversationView({
         onClearChat={onClearChat}
         onSafetyUpdated={loadConversation}
         onOpenInfo={() => setInfoOpen(true)}
+        onOpenLibrary={() => setLibraryOpen(true)}
+        onChatPreferences={onChatPreferences}
       />
 
       <div className="flex min-h-0 min-w-0 flex-1">
@@ -249,7 +330,7 @@ function ConversationView({
               className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
               aria-label="Message history"
             >
-              {hasOlderMessages && (
+              {hasOlderMessages && !contextMessages && (
                 <div className="p-3 text-center">
                   <Button
                     variant="outline"
@@ -270,15 +351,29 @@ function ConversationView({
 
               <MessageList
                 selected={selected}
-                messages={messages}
+                messages={displayedMessages}
+                unreadMessageId={contextMessages ? undefined : unreadMessageId}
                 messagesLoading={messagesLoading}
                 currentFursona={currentFursona}
                 day={day}
                 time={time}
                 onAction={messageAction}
                 onForward={(message) => openForwarding([message])}
-                onReply={setReplyTo}
-                onEdit={startEdit}
+                onReaction={onReaction}
+                onReport={setReportId}
+                onJump={(id) =>
+                  void jumpToMessage(id).catch((cause) =>
+                    toast.error(getErrorMessage(cause)),
+                  )
+                }
+                onReply={(message) => {
+                  if (contextMessages) jumpToLatest();
+                  setReplyTo(message);
+                }}
+                onEdit={(message) => {
+                  if (contextMessages) jumpToLatest();
+                  startEdit(message);
+                }}
                 selectedMessages={selectedMessages}
                 onToggleSelection={(id) =>
                   setSelectedMessages((current) =>
@@ -289,6 +384,18 @@ function ConversationView({
                 }
               />
             </section>
+            {(!atBottom || contextMessages) && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="pointer-events-auto min-h-11 rounded-full bg-background shadow-md"
+                  onClick={jumpToLatest}
+                >
+                  <ArrowDown aria-hidden="true" /> Jump to latest
+                </Button>
+              </div>
+            )}
           </div>
 
           {requestReceived && (
@@ -336,39 +443,48 @@ function ConversationView({
             </output>
           )}
 
-          {(selectedMessages.length > 0 ||
-            editMessage ||
-            (selected.can_message !== false &&
-              !requestReceived &&
-              !requestSent)) && (
-            <MessageInput
-              sendMessage={sendMessage}
-              sendMedia={sendMedia}
-              draft={draft}
-              sending={sending}
-              setDraft={setDraft}
-              replyTo={replyTo}
-              onCancelReply={() => setReplyTo(null)}
-              editMessage={editMessage}
-              editText={editText}
-              setEditText={setEditText}
-              editBusy={editBusy}
-              cancelEdit={cancelEdit}
-              saveEdit={saveEdit}
-              selection={{
-                messages: selectedMessageRows,
-                onDelete: deleteSelectedMessages,
-                onCopy: copySelectedMessages,
-                onForward: () => openForwarding(selectedMessageRows, true),
-                onReply: () => {
-                  if (selectedMessageRows.length !== 1) return;
-                  setReplyTo(selectedMessageRows[0]!);
-                  setSelectedMessages([]);
-                },
-                onClear: () => setSelectedMessages([]),
-              }}
-            />
-          )}
+          {(!contextMessages || selectedMessages.length > 0) &&
+            (selectedMessages.length > 0 ||
+              editMessage ||
+              (selected.can_message !== false &&
+                !requestReceived &&
+                !requestSent)) && (
+              <MessageInput
+                sendMessage={sendMessage}
+                sendMedia={sendMedia}
+                draft={draft}
+                sending={sending}
+                personaName={personaName}
+                enterToSend={enterToSend}
+                attachment={attachment}
+                selectAttachment={selectAttachment}
+                clearAttachment={clearAttachment}
+                sendStatus={sendStatus}
+                retrySend={retrySend}
+                dismissSendStatus={dismissSendStatus}
+                setDraft={setDraft}
+                replyTo={replyTo}
+                onCancelReply={() => setReplyTo(null)}
+                editMessage={editMessage}
+                editText={editText}
+                setEditText={setEditText}
+                editBusy={editBusy}
+                cancelEdit={cancelEdit}
+                saveEdit={saveEdit}
+                selection={{
+                  messages: selectedMessageRows,
+                  onDelete: deleteSelectedMessages,
+                  onCopy: copySelectedMessages,
+                  onForward: () => openForwarding(selectedMessageRows, true),
+                  onReply: () => {
+                    if (selectedMessageRows.length !== 1) return;
+                    setReplyTo(selectedMessageRows[0]!);
+                    setSelectedMessages([]);
+                  },
+                  onClear: () => setSelectedMessages([]),
+                }}
+              />
+            )}
         </motion.div>
 
         <MessageInfoAside
@@ -384,6 +500,21 @@ function ConversationView({
           onGroupUpdated={() => void loadConversation()}
         />
       </div>
+      {reportId && (
+        <ReportMessageDialog
+          chatId={selected.id}
+          messageId={reportId}
+          close={() => setReportId(undefined)}
+        />
+      )}
+      {libraryOpen && currentFursona && (
+        <ConversationLibrary
+          chatId={selected.id}
+          actor={currentFursona.id}
+          close={() => setLibraryOpen(false)}
+          jump={jumpToMessage}
+        />
+      )}
       {forwarding && currentFursona && (
         <ForwardMessageDialog
           actor={currentFursona.id}

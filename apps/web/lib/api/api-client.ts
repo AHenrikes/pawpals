@@ -112,10 +112,18 @@ class APIClient {
     body?: unknown,
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
+    const headers = new Headers(this.getHeaders());
+    if (body instanceof FormData) headers.delete("Content-Type");
+    let requestBody: BodyInit | undefined;
+    if (body instanceof FormData) {
+      requestBody = body;
+    } else if (body) {
+      requestBody = JSON.stringify(body);
+    }
     const response = await fetch(url, {
       method,
-      headers: this.getHeaders(),
-      body: body ? JSON.stringify(body) : undefined,
+      headers,
+      body: requestBody,
     });
 
     return this.handleResponse<T>(response, endpoint);

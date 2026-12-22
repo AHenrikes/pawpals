@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { MessageCircle } from "lucide-react";
 import { Card } from "@repo/ui/card";
 import { MessageGroup } from "@repo/ui/message";
@@ -26,6 +26,14 @@ export type MessageListProps = {
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   selectedMessages: string[];
+  onReaction: (
+    messageId: string,
+    emoji: string,
+    active: boolean,
+  ) => Promise<void>;
+  onReport: (messageId: string) => void;
+  onJump: (messageId: string) => void;
+  unreadMessageId?: string;
   onToggleSelection: (id: string) => void;
 };
 
@@ -53,6 +61,10 @@ export default function MessageList({
   onForward,
   onReply,
   onEdit,
+  onReaction,
+  onReport,
+  onJump,
+  unreadMessageId,
   selectedMessages,
   onToggleSelection,
 }: Readonly<MessageListProps>) {
@@ -100,7 +112,7 @@ export default function MessageList({
   return (
     <ol
       data-message-groups
-      className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3 pb-22"
+      className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3"
     >
       {groupedMessages.map((group) => {
         const first = group[0];
@@ -164,27 +176,38 @@ export default function MessageList({
                 }
 
                 return (
-                  <MessageRow
-                    key={message.id}
-                    message={message}
-                    mine={mine}
-                    senderName={senderName}
-                    senderAvatarUrl={senderAvatarUrl}
-                    showSenderName={isGroup && !mine && startsMessageGroup}
-                    showAvatar={isGroup && endsMessageGroup}
-                    timestamp={time(message.created_at)}
-                    animateOnEntry={index === messages.length - 1}
-                    showTimestamp={endsMessageGroup}
-                    onAction={onAction}
-                    onForward={onForward}
-                    onReply={onReply}
-                    onEdit={onEdit}
-                    selected={selectedMessages.includes(message.id)}
-                    selectionMode={selectedMessages.length > 0}
-                    onToggleSelection={onToggleSelection}
-                    replyPreview={repliedTo?.body}
-                    replySenderName={replySenderName}
-                  />
+                  <Fragment key={message.id}>
+                    {unreadMessageId === message.id && (
+                      <p className="border-t border-primary/60 pt-1 text-center text-xs font-medium text-text-muted">
+                        New messages
+                      </p>
+                    )}
+                    <MessageRow
+                      chatId={selected.id}
+                      actor={currentFursona?.id}
+                      onReaction={onReaction}
+                      onReport={onReport}
+                      onJump={onJump}
+                      message={message}
+                      mine={mine}
+                      senderName={senderName}
+                      senderAvatarUrl={senderAvatarUrl}
+                      showSenderName={isGroup && !mine && startsMessageGroup}
+                      showAvatar={isGroup && endsMessageGroup}
+                      timestamp={time(message.created_at)}
+                      animateOnEntry={index === messages.length - 1}
+                      showTimestamp={endsMessageGroup}
+                      onAction={onAction}
+                      onForward={onForward}
+                      onReply={onReply}
+                      onEdit={onEdit}
+                      selected={selectedMessages.includes(message.id)}
+                      selectionMode={selectedMessages.length > 0}
+                      onToggleSelection={onToggleSelection}
+                      replyPreview={repliedTo?.body}
+                      replySenderName={replySenderName}
+                    />
+                  </Fragment>
                 );
               })}
             </MessageGroup>

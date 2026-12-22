@@ -65,6 +65,9 @@ export default function MessageActionsMenu({
   username,
   canBlock,
   blocked,
+  pinned,
+  muted,
+  onPreferences,
   onClose,
   onClear,
   onUpdated,
@@ -73,6 +76,13 @@ export default function MessageActionsMenu({
   username?: string;
   canBlock: boolean;
   blocked: boolean;
+  pinned: boolean;
+  muted: boolean;
+  onPreferences: (settings: {
+    pinned?: boolean;
+    muted?: boolean;
+    marked_unread?: boolean;
+  }) => Promise<void>;
   onClose: () => void;
   onClear: () => Promise<void>;
   onUpdated: () => Promise<unknown>;
@@ -121,6 +131,12 @@ export default function MessageActionsMenu({
     }
   };
 
+  const setPreference = (settings: Parameters<typeof onPreferences>[0]) => {
+    void onPreferences(settings).catch((cause) =>
+      toast.error(getErrorMessage(cause)),
+    );
+  };
+
   return (
     <>
       <DropdownMenu>
@@ -149,10 +165,32 @@ export default function MessageActionsMenu({
               </DropdownMenuItem>
             )}
 
+            <DropdownMenuItem
+              onSelect={() => setPreference({ pinned: !pinned })}
+              className="min-h-11"
+            >
+              {pinned ? "Unpin chat" : "Pin chat"}
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={() => setPreference({ muted: !muted })}
+              className="min-h-11"
+            >
+              {muted ? "Unmute chat" : "Mute chat"}
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              onSelect={() => setPreference({ marked_unread: true })}
+              className="min-h-11"
+            >
+              Mark as unread
+            </DropdownMenuItem>
+
             <DropdownMenuItem onSelect={onClose} className="min-h-11">
               <X aria-hidden="true" />
               Close chat
             </DropdownMenuItem>
+
             <DropdownMenuItem
               onSelect={() => open("clear")}
               className="min-h-11 text-destructive"
