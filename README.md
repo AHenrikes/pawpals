@@ -30,4 +30,4 @@ npm run build --workspace=@pawpals/web -- --webpack
 ```
 
 The [CI workflow](.github/workflows/ci.yml) runs these checks with a local
-Supabase stack. See [AGENTS.md](AGENTS.md) for repo conventions.
+Supabase stack.
