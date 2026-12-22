@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
   CircleCheckIcon,
   CopyIcon,
   CornerUpLeft,
+  Ellipsis,
   ForwardIcon,
   Pencil,
   Pin,
@@ -21,6 +22,7 @@ import { toast } from "@repo/ui/sonner";
 import { Button } from "@repo/ui/button";
 import { Bubble, BubbleContent } from "@repo/ui/bubble";
 import { messageReactions } from "@/lib/api/messageRoute";
+import { messageAttachmentLabels } from "@/lib/uploads/messageAttachments";
 import MessageAttachment from "./MessageAttachment";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { cn } from "@repo/ui/lib/utils";
@@ -49,7 +51,6 @@ export default function MessageRow({
   showSenderName,
   showAvatar,
   timestamp,
-  animateOnEntry = false,
   showTimestamp,
   onAction,
   onForward,
@@ -77,7 +78,6 @@ export default function MessageRow({
   showSenderName: boolean;
   showAvatar: boolean;
   timestamp: string;
-  animateOnEntry?: boolean;
   showTimestamp: boolean;
   onAction: (
     id: string,
@@ -96,6 +96,7 @@ export default function MessageRow({
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [actionsOpen, setActionsOpen] = useState(false);
+  const sentTimeId = useId();
   const backdropRef = useRef<HTMLButtonElement>(null);
   const editDeadline = new Date(message.created_at).getTime() + 60_000;
   const canEdit = mine && now < editDeadline && !message.attachment_kind;
@@ -127,8 +128,8 @@ export default function MessageRow({
     }
   };
   const content = useMemo(
-    () => getMessageContent(message.body),
-    [message.body],
+    () => getMessageContent(message.body, Boolean(message.attachment_kind)),
+    [message.body, message.attachment_kind],
   );
   const openMenu = (target: HTMLElement, x: number, y: number) => {
     target.dispatchEvent(
@@ -177,7 +178,8 @@ export default function MessageRow({
   ];
 
   const showBubble =
-    !message.attachment_kind || !["Photo", "Voice note"].includes(message.body);
+    !message.attachment_kind ||
+    message.body !== messageAttachmentLabels[message.attachment_kind];
 
   return (
     <>
@@ -209,7 +211,7 @@ export default function MessageRow({
             onClick={(event) => {
               if (
                 (event.target as HTMLElement).closest(
-                  "button, a, label, textarea, input, select",
+                  "button, a, label, textarea, input, select, dialog",
                 )
               )
                 return;
@@ -251,7 +253,7 @@ export default function MessageRow({
               />
             </MessageAvatar>
 
-            <MessageContent className="max-w-[85%] gap-1 sm:max-w-[75%]">
+            <MessageContent className="max-w-[min(90%,calc(100%-2.75rem))] gap-1">
               <MessageHeader
                 className={
                   showSenderName ? "wrap-anywhere text-text-muted" : "sr-only"
@@ -295,6 +297,9 @@ export default function MessageRow({
                   messageId={message.id}
                   actor={actor}
                   kind={message.attachment_kind}
+                  senderName={senderName}
+                  senderAvatarUrl={senderAvatarUrl}
+                  createdAt={message.created_at}
                 />
               )}
 
@@ -304,7 +309,6 @@ export default function MessageRow({
                   mine={mine}
                   timestamp={timestamp}
                   timestampDate={message.created_at}
-                  animateOnEntry={animateOnEntry}
                   showTimestamp={showTimestamp}
                 />
               )}
@@ -332,30 +336,36 @@ export default function MessageRow({
                 </fieldset>
               )}
 
-              <div className="flex items-center gap-1 px-1.5">
-                {message.pinned && (
-                  <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-                    <Pin className="size-3" /> Pinned
-                  </span>
-                )}
-
-                {message.edited_at && (
-                  <span className="text-xs text-text-muted">Edited</span>
-                )}
-              </div>
+              {(message.pinned || message.edited_at) && (
+                <div className={cn("flex items-center gap-1 px-1.5 text-xs text-text-muted", mine && "self-end")}>
+                  {message.pinned && (
+                    <span className="inline-flex items-center gap-1">
+                      <Pin aria-hidden="true" className="size-3" /> Pinned
+                    </span>
+                  )}
+                  {message.edited_at && <span>Edited</span>}
+                </div>
+              )}
 
               {showTimestamp &&
-                (!showBubble || (content.text && !content.text.emojiOnly)) && (
+                (!showBubble || (content.text && !content.text.emojis)) && (
                   <MessageFooter className="gap-1 text-text-muted px-1.5">
                     <time dateTime={message.created_at}>{timestamp}</time>
                   </MessageFooter>
                 )}
             </MessageContent>
 
-            <button
+            <Button
               type="button"
-              className="sr-only focus:not-sr-only focus:absolute focus:bottom-0 focus:right-0 focus:z-10 focus:rounded-lg focus:bg-background focus:p-2"
+              size="icon-xs"
+              variant="ghost"
+              className={cn(
+                "sr-only absolute top-0 rounded-full opacity-0 group-hover/message:opacity-100",
+                mine ? "inset-s-0" : "inset-e-0",
+              )}
               aria-label={`Actions for message: ${message.body.slice(0, 40)}`}
+              aria-haspopup="menu"
+              aria-expanded={actionsOpen}
               onClick={(event) => {
                 event.stopPropagation();
                 const rect = event.currentTarget.getBoundingClientRect();
@@ -366,12 +376,13 @@ export default function MessageRow({
                 );
               }}
             >
-              Message actions
-            </button>
+              <Ellipsis aria-hidden="true" />
+            </Button>
           </Message>
         </ContextMenuTrigger>
 
         <ContextMenuContent
+          aria-describedby={sentTimeId}
           onInteractOutside={(event) => {
             if (event.target === backdropRef.current) event.preventDefault();
           }}
@@ -448,6 +459,10 @@ export default function MessageRow({
           >
             <Trash2 className="size-4.5" /> Delete for me
           </ContextMenuItem>
+
+          <div id={sentTimeId} className="border-t border-border px-2 py-2 text-xs text-text-muted">
+            Sent at <time dateTime={message.created_at}>{timestamp}</time>
+          </div>
         </ContextMenuContent>
       </ContextMenu>
     </>

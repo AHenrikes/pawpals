@@ -19,6 +19,7 @@ import { useConversationInbox, type InboxView } from "./useConversationInbox";
 import { useMessagePreferences } from "@/hooks/social/messages/useMessagePreferences";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMessageThread } from "./useMessageThread";
+import { type MessageAttachmentKind } from "@/lib/uploads/messageAttachments";
 
 export type Conversation = {
   id: string;
@@ -54,13 +55,13 @@ export type Message = {
   pinned?: boolean;
   sender_name?: string;
   sender_avatar_url?: string | null;
-  attachment_kind?: "image" | "voice" | null;
+  attachment_kind?: MessageAttachmentKind | null;
   reactions?: { emoji: string; count: number; mine: boolean }[];
 };
 
 export type AttachmentDraft = {
   file: File;
-  kind: "image" | "voice";
+  kind: MessageAttachmentKind;
   token: string;
 };
 type SendAttempt = {
@@ -567,7 +568,10 @@ export function useMessagesPage({
     sendMedia: async (url: string) => {
       const media = parseKlipyMedia(url);
       if (media)
-        await send(withMediaPreview(media.url, media.previewUrl), false);
+        await send(
+          withMediaPreview(media.url, media.previewUrl, media.kind),
+          false,
+        );
     },
   };
 }

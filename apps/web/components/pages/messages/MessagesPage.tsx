@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { cn } from "@repo/ui/lib/utils";
 import { useUser } from "@/providers/UserProvider";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
@@ -60,9 +61,39 @@ function MessagesWorkspace({
   conversationId,
   standalone = false,
 }: MessagesPageProps) {
+  const mainRef = useRef<HTMLElement>(null);
   const page = useMessagesPage({ conversationId, standalone });
   const { inbox, thread } = page;
   const chat = thread.thread;
+
+  useEffect(() => {
+    const main = mainRef.current;
+    const viewport = window.visualViewport;
+    if (!standalone || !main || !viewport) return;
+
+    let frame = 0;
+    const updateHeight = () => {
+      // Pinch zoom should leave the page layout intact.
+      if (viewport.scale === 1) {
+        main.style.setProperty("--message-viewport-height", `${viewport.height}px`);
+      } else {
+        main.style.removeProperty("--message-viewport-height");
+      }
+    };
+    const onResize = () => {
+      // Let the active tap finish before moving its target.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(updateHeight);
+    };
+    updateHeight();
+    viewport.addEventListener("resize", onResize);
+    return () => {
+      viewport.removeEventListener("resize", onResize);
+      cancelAnimationFrame(frame);
+      main.style.removeProperty("--message-viewport-height");
+    };
+  }, [standalone]);
+
   let inboxError = "";
   if (!page.selectedId && page.chatError) {
     inboxError = page.chatError;
@@ -73,10 +104,11 @@ function MessagesWorkspace({
   return (
     <>
       <main
+        ref={mainRef}
         className={cn(
           "flex min-h-0 min-w-0 overflow-hidden border-border/60 md:rounded-tl-lg md:border-t md:border-l",
           standalone
-            ? "h-screen min-w-0 flex-1 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] supports-[height:100dvh]:h-dvh"
+            ? "h-screen max-h-(--message-viewport-height) min-w-0 flex-1 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] supports-[height:100dvh]:h-dvh"
             : "h-full flex-1 md:h-[calc(100dvh-4rem)]",
         )}
         aria-label="Messages"

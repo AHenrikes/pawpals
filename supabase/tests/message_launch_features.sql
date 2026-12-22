@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(47);
 
 insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at) values
   ('a1111111-aaaa-4111-8111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'launch-a@example.test', now(), now()),
@@ -91,6 +91,25 @@ create temporary table push_health as select social.claim_message_push_batch() a
 select is((select (batch->>'exhausted')::int from push_health), 1, 'batch reports exhausted delivery retries');
 select is((select jsonb_array_length(batch->'jobs') from push_health), 0, 'exhausted deliveries are dropped and accepted invitations are still skipped');
 select is((select (batch->>'oldest_seconds')::int from push_health), 0, 'empty batch has zero queue age');
+reset role;
+select set_config('test.video', 'e3333333-aaaa-4333-8333-333333333333', true);
+select set_config('test.video_path', current_setting('test.actor') || '/' || current_setting('test.chat') || '/' || current_setting('test.video') || '.video.mp4', true);
+insert into storage.objects(bucket_id, name) values ('conversation-media', current_setting('test.video_path'));
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a3333333-aaaa-4333-8333-333333333333', true);
+select throws_ok($$select social.send_message_attachment(current_setting('test.actor')::uuid, current_setting('test.chat')::uuid, false, 'Video', current_setting('test.video')::uuid, null, 'video', 'mp4')$$,
+  '42501', null, 'video send still requires ownership of the sender');
+select set_config('request.jwt.claim.sub', 'a1111111-aaaa-4111-8111-111111111111', true);
+select throws_ok($$select social.send_message_attachment(current_setting('test.actor')::uuid, current_setting('test.chat')::uuid, false, 'Video', current_setting('test.video')::uuid, null, 'video', 'ogg')$$,
+  '22023', null, 'video send rejects voice-only formats');
+select is(social.send_message_attachment(current_setting('test.actor')::uuid, current_setting('test.chat')::uuid, false, 'Video', current_setting('test.video')::uuid, null, 'video', 'mp4')->>'id', current_setting('test.video'), 'video links the private object to the message');
+select is(social.send_message_attachment(current_setting('test.actor')::uuid, current_setting('test.chat')::uuid, false, 'Video', current_setting('test.video')::uuid, null, 'video', 'mp4')->>'id', current_setting('test.video'), 'retry returns the same video message');
+select is(social.find_conversation_messages(current_setting('test.actor')::uuid, current_setting('test.chat')::uuid, false, 'video', null, null, null, null)->'messages'->0->>'id', current_setting('test.video'), 'video filter includes the recording');
+select set_config('request.jwt.claim.sub', 'a2222222-aaaa-4222-8222-222222222222', true);
+select is(social.message_attachment_access(current_setting('test.peer')::uuid, current_setting('test.chat')::uuid, false, current_setting('test.video')::uuid)->>'kind', 'video', 'recipient can open the video');
+select set_config('request.jwt.claim.sub', 'a3333333-aaaa-4333-8333-333333333333', true);
+select is(social.can_read_conversation_media(current_setting('test.video_path')), false, 'nonmember cannot read the stored video');
 reset role;
 select * from finish();
 rollback;

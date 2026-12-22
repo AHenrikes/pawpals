@@ -84,7 +84,7 @@ history needs a separate migration-history cutover before using this baseline.
 
 - The December 21 messaging migrations add per-fursona preferences, inbox
   filters, group invitations, search, reactions, private attachments, and push.
-  Apply `20261221010001` through `20261222010002` in order before deploying
+  Apply `20261221010001` through `20261222010003` in order before deploying
   the matching web build. New group members see history from the time they
   accept. Existing members retain their prior history. The `admin` platform
   role can review message reports from the Messages settings section.

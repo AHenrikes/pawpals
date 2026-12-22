@@ -32,12 +32,12 @@ const buttonVariants = cva(
         sm: "h-8 gap-1 px-3 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-4",
         lg: "h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         "icon-xs":
-          "size-8 shrink-0 in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
+          "size-8 shrink-0 pointer-coarse:size-11 in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm":
-          "size-9 shrink-0 in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-4",
-        icon: "size-10 shrink-0 [&_svg:not([class*='size-'])]:size-6",
-        "icon-lg": "size-11 shrink-0 [&_svg:not([class*='size-'])]:size-5",
-        "icon-xl": "size-12 shrink-0 [&_svg:not([class*='size-'])]:size-6",
+          "size-9 shrink-0 pointer-coarse:size-11 in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-10 shrink-0 pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-5",
+        "icon-lg": "size-11 shrink-0 [&_svg:not([class*='size-'])]:size-6",
+        "icon-xl": "size-12 shrink-0 [&_svg:not([class*='size-'])]:size-7",
       },
     },
     defaultVariants: {

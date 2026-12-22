@@ -2,7 +2,11 @@ import { Fragment, useMemo } from "react";
 import { MessageCircle } from "lucide-react";
 import { Card } from "@repo/ui/card";
 import { MessageGroup } from "@repo/ui/message";
-import { TypographyLead, TypographySmall } from "@repo/ui/typography";
+import {
+  TypographyLead,
+  TypographySmall,
+  TypographyXSmall,
+} from "@repo/ui/typography";
 import type { FursonaTypes } from "@/types/fursona";
 import type { Conversation, Message } from "./useMessagesPage";
 import MessageRow from "./MessageRow";
@@ -38,12 +42,13 @@ export type MessageListProps = {
 };
 
 const messageGroupWindow = 1 * 60 * 1000;
+const messageDay = (message: Message) =>
+  new Date(message.created_at).toDateString();
 const sameMessageGroup = (a: Message | undefined, b: Message | undefined) => {
   if (!a || !b) return false;
   return (
     a.sender_fursona_id === b.sender_fursona_id &&
-    new Date(a.created_at).toDateString() ===
-      new Date(b.created_at).toDateString() &&
+    messageDay(a) === messageDay(b) &&
     Math.abs(
       new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     ) <= messageGroupWindow
@@ -102,118 +107,137 @@ export default function MessageList({
     );
   }
 
-  const groupedMessages: Array<Array<{ message: Message; index: number }>> = [];
+  type SenderGroup = Array<{ message: Message; index: number }>;
+  const days: Array<{
+    date: string;
+    createdAt: string;
+    groups: SenderGroup[];
+  }> = [];
   messages.forEach((message, index) => {
-    const previous = messages[index - 1];
-    if (!sameMessageGroup(previous, message)) groupedMessages.push([]);
-    groupedMessages.at(-1)?.push({ message, index });
+    const date = messageDay(message);
+    let currentDay = days.at(-1);
+    if (currentDay?.date !== date) {
+      currentDay = { date, createdAt: message.created_at, groups: [] };
+      days.push(currentDay);
+    }
+    let group = currentDay.groups.at(-1);
+    if (!group || !sameMessageGroup(messages[index - 1], message)) {
+      group = [];
+      currentDay.groups.push(group);
+    }
+    group.push({ message, index });
   });
 
   return (
-    <ol
-      data-message-groups
-      className="flex flex-col mx-auto w-full max-w-3xl gap-1.5 px-2 py-3"
-    >
-      {groupedMessages.map((group) => {
-        const first = group[0];
-        if (!first) return null;
-        const { message: firstMessage, index: firstIndex } = first;
-        const messageDay = new Date(firstMessage.created_at).toDateString();
-        const startsDay =
-          firstIndex === 0 ||
-          new Date(
-            messages[firstIndex - 1]?.created_at ?? "",
-          ).toDateString() !== messageDay;
+    <ol className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-2 pb-3 pt-(--message-date-inset) [--message-date-inset:0.75rem]">
+      {days.map(({ date, createdAt, groups }) => (
+        <li key={date}>
+          <div className="pointer-events-none top-(--message-date-inset) z-10 mb-2 flex justify-center group-data-scrolling/history:sticky">
+            <time
+              dateTime={createdAt}
+              className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-text-muted shadow-sm"
+            >
+              {day(createdAt)}
+            </time>
+          </div>
 
-        return (
-          <li key={firstMessage.id} data-message-date={firstMessage.created_at}>
-            {startsDay && (
-              <div className="my-4 text-center">
-                <time
-                  dateTime={firstMessage.created_at}
-                  className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-text-muted backdrop-blur"
-                >
-                  {day(firstMessage.created_at)}
-                </time>
-              </div>
-            )}
+          <ol className="flex flex-col gap-1.5">
+            {groups.map((group) => {
+              const first = group[0];
+              if (!first) return null;
+              const { message: firstMessage, index: firstIndex } = first;
 
-            <MessageGroup className="gap-1.5">
-              {group.map(({ message, index }) => {
-                const repliedTo = message.reply_to
-                  ? messagesById.get(message.reply_to)
-                  : undefined;
-                const next = messages[index + 1];
-                const endsMessageGroup = !sameMessageGroup(message, next);
-                const startsMessageGroup = index === firstIndex;
-                const mine = message.sender_fursona_id === currentFursona?.id;
-                let senderName: string;
+              return (
+                <li key={firstMessage.id}>
+                  <MessageGroup className="gap-1.5">
+                    {group.map(({ message, index }) => {
+                      const repliedTo = message.reply_to
+                        ? messagesById.get(message.reply_to)
+                        : undefined;
+                      const next = messages[index + 1];
+                      const endsMessageGroup = !sameMessageGroup(message, next);
+                      const endsSenderRun =
+                        !next ||
+                        message.sender_fursona_id !== next.sender_fursona_id ||
+                        date !== messageDay(next);
+                      const startsMessageGroup = index === firstIndex;
+                      const mine =
+                        message.sender_fursona_id === currentFursona?.id;
+                      let senderName: string;
 
-                if (mine) {
-                  senderName = currentFursona.display_name;
-                } else if (isGroup) {
-                  senderName = message.sender_name || "Group member";
-                } else {
-                  senderName = selected.display_name;
-                }
-                let senderAvatarUrl: string | null;
-                if (mine) {
-                  senderAvatarUrl = currentFursona.avatar_url;
-                } else if (isGroup) {
-                  senderAvatarUrl = message.sender_avatar_url ?? null;
-                } else {
-                  senderAvatarUrl = selected.avatar_url;
-                }
+                      if (mine) {
+                        senderName = currentFursona.display_name;
+                      } else if (isGroup) {
+                        senderName = message.sender_name || "Group member";
+                      } else {
+                        senderName = selected.display_name;
+                      }
+                      let senderAvatarUrl: string | null;
+                      if (mine) {
+                        senderAvatarUrl = currentFursona.avatar_url;
+                      } else if (isGroup) {
+                        senderAvatarUrl = message.sender_avatar_url ?? null;
+                      } else {
+                        senderAvatarUrl = selected.avatar_url;
+                      }
 
-                let replySenderName: string | undefined;
-                if (isGroup && message.reply_to) {
-                  replySenderName =
-                    repliedTo?.sender_fursona_id === currentFursona?.id
-                      ? "You"
-                      : (repliedTo?.sender_name ??
-                        message.reply_sender_name ??
-                        "Group member");
-                }
+                      let replySenderName: string | undefined;
+                      if (isGroup && message.reply_to) {
+                        replySenderName =
+                          repliedTo?.sender_fursona_id === currentFursona?.id
+                            ? "You"
+                            : (repliedTo?.sender_name ??
+                              message.reply_sender_name ??
+                              "Group member");
+                      }
 
-                return (
-                  <Fragment key={message.id}>
-                    {unreadMessageId === message.id && (
-                      <p className="border-t border-primary/60 pt-1 text-center text-xs font-medium text-text-muted">
-                        New messages
-                      </p>
-                    )}
-                    <MessageRow
-                      chatId={selected.id}
-                      actor={currentFursona?.id}
-                      onReaction={onReaction}
-                      onReport={onReport}
-                      onJump={onJump}
-                      message={message}
-                      mine={mine}
-                      senderName={senderName}
-                      senderAvatarUrl={senderAvatarUrl}
-                      showSenderName={isGroup && !mine && startsMessageGroup}
-                      showAvatar={isGroup && endsMessageGroup}
-                      timestamp={time(message.created_at)}
-                      animateOnEntry={index === messages.length - 1}
-                      showTimestamp={endsMessageGroup}
-                      onAction={onAction}
-                      onForward={onForward}
-                      onReply={onReply}
-                      onEdit={onEdit}
-                      selected={selectedMessages.includes(message.id)}
-                      selectionMode={selectedMessages.length > 0}
-                      onToggleSelection={onToggleSelection}
-                      replyPreview={repliedTo?.body}
-                      replySenderName={replySenderName}
-                    />
-                  </Fragment>
-                );
-              })}
-            </MessageGroup>
-          </li>
-        );
-      })}
+                      return (
+                        <Fragment key={message.id}>
+                          {unreadMessageId === message.id && (
+                            <div className="relative flex justify-center items-center h-5">
+                              <hr className="w-full border-primary/20" />
+                              <TypographyXSmall className="absolute bg-background">
+                                New messages
+                              </TypographyXSmall>
+                            </div>
+                          )}
+
+                          <MessageRow
+                            chatId={selected.id}
+                            actor={currentFursona?.id}
+                            onReaction={onReaction}
+                            onReport={onReport}
+                            onJump={onJump}
+                            message={message}
+                            mine={mine}
+                            senderName={senderName}
+                            senderAvatarUrl={senderAvatarUrl}
+                            showSenderName={
+                              isGroup && !mine && startsMessageGroup
+                            }
+                            showAvatar={isGroup && endsMessageGroup}
+                            timestamp={time(message.created_at)}
+                            showTimestamp={endsSenderRun}
+                            onAction={onAction}
+                            onForward={onForward}
+                            onReply={onReply}
+                            onEdit={onEdit}
+                            selected={selectedMessages.includes(message.id)}
+                            selectionMode={selectedMessages.length > 0}
+                            onToggleSelection={onToggleSelection}
+                            replyPreview={repliedTo?.body}
+                            replySenderName={replySenderName}
+                          />
+                        </Fragment>
+                      );
+                    })}
+                  </MessageGroup>
+                </li>
+              );
+            })}
+          </ol>
+        </li>
+      ))}
     </ol>
   );
 }

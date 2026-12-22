@@ -3,7 +3,6 @@ import { Button } from "@repo/ui/button";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { type GroupInvitation } from "./useConversationInbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
-import { avatarImageSrc } from "@/lib/uploads/avatarImageSrc";
 import { getInitials } from "@/lib/helpers/getInitials";
 import { TypographyXSmall } from "@repo/ui/typography";
 

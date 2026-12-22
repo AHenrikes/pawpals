@@ -1,5 +1,4 @@
 import {
-  ArrowBigUpDashIcon,
   CheckIcon,
   CornerUpLeftIcon,
   CopyIcon,
@@ -7,6 +6,7 @@ import {
   XIcon,
   Trash2Icon,
 } from "lucide-react";
+import { RiSendPlaneFill } from "react-icons/ri";
 import {
   useEffect,
   useId,
@@ -17,6 +17,7 @@ import {
   type SetStateAction,
 } from "react";
 import { Button } from "@repo/ui/button";
+import { cn } from "@repo/ui/lib/utils";
 import { toast } from "@repo/ui/sonner";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import {
@@ -36,7 +37,11 @@ import type {
   Message,
   useMessagesPage,
 } from "./useMessagesPage";
+import { useMessageRecording } from "./useMessageRecording";
+import { messageAttachmentLabels } from "@/lib/uploads/messageAttachments";
 import MessageAttachmentPicker from "./MessageAttachmentPicker";
+import MessageRecordButton from "./MessageRecordButton";
+import MediaPicker from "./media-picker/MediaPicker";
 
 function subscribeToConnection(change: () => void) {
   window.addEventListener("online", change);
@@ -46,8 +51,6 @@ function subscribeToConnection(change: () => void) {
     window.removeEventListener("offline", change);
   };
 }
-import MediaPicker from "./media-picker/MediaPicker";
-
 export type MessageInputProps = {
   sendMessage: () => Promise<void>;
   sendMedia: (mediaUrl: string) => Promise<void>;
@@ -162,13 +165,20 @@ function SelectionToolbar({
   );
 }
 
+const dockedPickerQuery = "(width < 48rem), (pointer: coarse)";
+
+function subscribeToPickerLayout(change: () => void) {
+  const query = window.matchMedia(dockedPickerQuery);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+
 export default function MessageInput({
   sendMessage,
   sendMedia,
   draft,
   setDraft,
   sending,
-  personaName,
   enterToSend = true,
   attachment,
   selectAttachment,
@@ -204,6 +214,21 @@ export default function MessageInput({
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const draftId = useId();
   const shortcutHintId = `${draftId}-shortcuts`;
+  const dockedPicker = useSyncExternalStore(
+    subscribeToPickerLayout,
+    () => window.matchMedia(dockedPickerQuery).matches,
+    () => false,
+  );
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const dockOpen = dockedPicker && pickerOpen;
+  const [attachmentError, setAttachmentError] = useState("");
+  const hasSelection = Boolean(selection?.messages.length);
+  const showSend = Boolean(editMessage || draft.trim() || attachment);
+  const recording = useMessageRecording(
+    showSend || hasSelection || !online || sending,
+    selectAttachment,
+    () => setAttachmentError(""),
+  );
   const [now, setNow] = useState(() => Date.now());
   const [shortcode, setShortcode] = useState<{
     start: number;
@@ -223,6 +248,8 @@ export default function MessageInput({
     ? new Date(editMessage.created_at).getTime() + 60_000
     : null;
   const editExpired = editDeadline !== null && now >= editDeadline;
+  const canSubmit = online && !sending && !recording.state.busy &&
+    (editMessage ? Boolean(editText.trim()) && !editBusy && !editExpired : showSend);
 
   useEffect(() => {
     if (replyTo || editMessage) draftRef.current?.focus();
@@ -238,9 +265,8 @@ export default function MessageInput({
   }, [editDeadline]);
 
   const submit = () => {
-    if (!online || sending) return;
+    if (!canSubmit) return;
     if (editMessage) {
-      if (editExpired || editBusy) return;
       void saveEdit().catch((error: unknown) =>
         toast.error(getErrorMessage(error)),
       );
@@ -265,314 +291,360 @@ export default function MessageInput({
     );
   };
 
-  const selectEmoji = (emoji: string, name: string) => {
+  const selectEmoji = (emoji: string, name: string, keepPickerOpen = false) => {
     const textarea = draftRef.current;
     const value = editMessage ? editText : draft;
     const start = shortcode?.start ?? textarea?.selectionStart ?? value.length;
     const end = shortcode?.end ?? textarea?.selectionEnd ?? value.length;
     const next = value.slice(0, start) + emoji + value.slice(end);
+    if (next.length > 4000) return;
     if (editMessage) setEditText(next);
     else setDraft(next);
     setShortcode(null);
     setStickerSuggestion(
-      !editMessage && next.trim() === emoji ? { emoji, search: name } : null,
+      !keepPickerOpen && !editMessage && name && next.trim() === emoji
+        ? { emoji, search: name }
+        : null,
     );
     requestAnimationFrame(() => {
-      textarea?.focus();
+      if (!keepPickerOpen) textarea?.focus();
       textarea?.setSelectionRange(start + emoji.length, start + emoji.length);
     });
   };
 
   const contextOpen = Boolean(
-    replyTo || editMessage || shortcode || stickerSearch,
+    replyTo || editMessage || (!dockOpen && (shortcode || stickerSearch)),
   );
 
   if (selection?.messages.length)
     return <SelectionToolbar selection={selection} />;
 
   return (
-    <div className="absolute bottom-0 shrink-0 w-full p-2 bg-linear-to-b from-transparent via-transparent to-background">
-      <div className="mx-auto max-w-3xl space-y-1 px-2 pb-1 text-xs text-text-muted">
-        {!online && <output>Offline. Your draft stays here.</output>}
-        {sendStatus?.state === "sending" && <output>Sending…</output>}
-        {sendStatus?.state === "sent" && online && <output>Sent</output>}
-        {sendStatus?.state === "failed" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p role="alert">Could not send. {sendStatus.error}</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!online || sending}
-              onClick={() => void retrySend()}
-            >
-              Retry
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={dismissSendStatus}
-            >
-              Dismiss
-            </Button>
-          </div>
-        )}
-
-        {!editMessage && attachment && (
-          <div className="flex items-center gap-2 rounded-lg bg-secondary px-2 py-1">
-            {preview &&
-              (attachment.kind === "image" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={preview}
-                  alt="Preview"
-                  className="size-12 rounded object-contain"
-                />
-              ) : (
-                <audio
-                  src={preview}
-                  controls
-                  preload="none"
-                  className="w-48 max-w-full"
-                  aria-label="Preview voice note"
+    <Popover
+      open={contextOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          setShortcode(null);
+          setStickerSuggestion(null);
+        }
+      }}
+    >
+      <PopoverAnchor asChild>
+        <div
+          className={cn(
+            "relative w-full shrink-0 p-2",
+            dockOpen
+              ? "bg-background pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))]"
+              : "bg-linear-to-b from-transparent via-transparent to-background",
+          )}
+        >
+          <div className="mx-auto max-w-3xl space-y-1 px-2 pb-1 text-xs text-text-muted">
+            {!online && <output>Offline. Your draft stays here.</output>}
+            {sendStatus?.state === "sending" && <output>Sending…</output>}
+            {sendStatus?.state === "sent" && online && <output>Sent</output>}
+            {sendStatus?.state === "failed" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert">Could not send. {sendStatus.error}</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!online || sending}
+                  onClick={() => void retrySend()}
                 >
-                  <track kind="captions" />
-                </audio>
-              ))
-            }
+                  Retry
+                </Button>
 
-            <p className="min-w-0 flex-1 truncate">{attachment.file.name}</p>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              disabled={sending}
-              aria-label="Remove attachment"
-              onClick={clearAttachment}
-            >
-              <XIcon aria-hidden="true" />
-            </Button>
-          </div>
-        )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={dismissSendStatus}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            )}
 
-        {!editMessage && (
-          <MessageAttachmentPicker
-            disabled={sending}
-            select={selectAttachment}
-          />
-        )}
-      </div>
-
-      <Popover
-        open={contextOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setShortcode(null);
-            setStickerSuggestion(null);
-          }
-        }}
-      >
-        <PopoverAnchor asChild>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit();
-            }}
-            className="flex max-w-3xl gap-2 mx-auto"
-          >
-            <label htmlFor={draftId} className="sr-only">
-              {editMessage ? "Edit message" : "Message"}
-            </label>
-
-            <InputGroup className="flex min-w-0 gap-2 px-1 border-none rounded-full has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-              <InputGroupTextarea
-                id={draftId}
-                name="message"
-                ref={draftRef}
-                value={editMessage ? editText : draft}
-                aria-describedby={shortcutHintId}
-                enterKeyHint="send"
-                onChange={(event) => {
-                  if (editMessage) setEditText(event.target.value);
-                  else setDraft(event.target.value);
-                  trackShortcode(
-                    event.target.value,
-                    event.target.selectionStart,
-                  );
-                }}
-                onKeyDown={(event) => {
-                  const isImeComposing =
-                    event.nativeEvent.isComposing ||
-                    Reflect.get(event.nativeEvent, ["key", "Code"].join("")) ===
-                      229;
-                  if (event.key === "Escape" && (shortcode || stickerSearch)) {
-                    setShortcode(null);
-                    setStickerSuggestion(null);
-                  } else if (
-                    event.key === "Enter" &&
-                    shortcode &&
-                    matches[0] &&
-                    !isImeComposing
-                  ) {
-                    event.preventDefault();
-                    selectEmoji(matches[0].emoji, matches[0].name);
-                  } else if (
-                    event.key === "Enter" &&
-                    !event.shiftKey &&
-                    enterToSend &&
-                    !isImeComposing
-                  ) {
-                    event.preventDefault();
-                    submit();
-                  }
-                }}
-                rows={1}
-                maxLength={4000}
-                placeholder={editMessage ? "Edit message" : "Message"}
-                className="max-h-36 min-h-9"
-              />
-
-              <div className="flex gap-2">
-                {!editMessage && (
-                  <InputGroupAddon align={"inline-end"}>
-                    <MediaPicker
-                      onSelect={(selection) => {
-                        if (selection.kind === "emoji") {
-                          setDraft((text) => text + selection.value);
-                          const name = emojiShortcodes.find(
-                            (item) => item.emoji === selection.value,
-                          )?.name;
-                          setStickerSuggestion(
-                            name && !draft.trim()
-                              ? { emoji: selection.value, search: name }
-                              : null,
-                          );
-                          draftRef.current?.focus();
-                          return;
-                        }
-
-                        void sendMedia(selection.value);
-                      }}
-                    />
-                  </InputGroupAddon>
+            {!editMessage && (
+              <>
+                <p
+                  role="status"
+                  className={attachmentError || recording.state.message ? "text-sm" : "sr-only"}
+                >
+                  {attachmentError || recording.state.message}
+                </p>
+                {recording.state.camera && (
+                  <video
+                    ref={(element) => {
+                      if (element) element.srcObject = recording.state.camera ?? null;
+                    }}
+                    autoPlay
+                    muted
+                    playsInline
+                    aria-label="Live camera preview"
+                    className="ml-auto max-h-32 max-w-full rounded-lg bg-black"
+                  >
+                    <track kind="captions" />
+                  </video>
                 )}
 
-                <InputGroupAddon align={"inline-end"}>
-                  <Button
-                    type="submit"
-                    disabled={
-                      !online ||
-                      sending ||
-                      editBusy ||
-                      (!(editMessage ? editText : draft).trim() &&
-                        (Boolean(editMessage) || !attachment)) ||
-                      editExpired
-                    }
-                    size={"icon"}
-                    variant={"primary"}
-                    aria-label={
-                      editMessage ? "Save edited message" : "Send message"
-                    }
-                    className="size-11 shrink-0 rounded-full"
-                  >
-                    {editMessage ? <CheckIcon /> : <ArrowBigUpDashIcon />}
-                  </Button>
-                </InputGroupAddon>
-              </div>
-            </InputGroup>
-          </form>
-        </PopoverAnchor>
+                {attachment && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-2 py-1">
+                    {preview && attachment.kind === "image" && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={preview} alt="Attachment preview" className="size-12 rounded object-contain" />
+                    )}
 
-        <PopoverContent
-          side="top"
-          align="center"
-          collisionPadding={8}
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-          onInteractOutside={(event) => {
-            if (replyTo || editMessage) event.preventDefault();
-          }}
-          className="max-h-[min(22rem,var(--radix-popover-content-available-height))] w-[min(46rem,calc(100vw-1rem))] text-text-muted min-w-0 max-w-[calc(100vw-1rem)] bg-secondary/80 backdrop-blur-3xl overflow-hidden p-2"
-        >
-          {replyTo && (
-            <div className="flex min-w-0 items-center justify-between gap-2 px-1">
-              <TypographySmall>Replying to: {replyTo.body}</TypographySmall>
-              <Button type="button" variant="ghost" onClick={onCancelReply}>
-                Cancel
-              </Button>
-            </div>
-          )}
+                    {preview && attachment.kind === "voice" && (
+                      <audio src={preview} controls preload="metadata" aria-label="Preview voice note" className="w-48 max-w-full">
+                        <track kind="captions" />
+                      </audio>
+                    )}
 
-          {editMessage && (
-            <div className="flex min-w-0 items-center justify-between gap-2 px-1">
-              <TypographySmall>
-                {editExpired
-                  ? "Edit time expired"
-                  : `Editing: ${editMessage.body}`}
-              </TypographySmall>
+                    {preview && attachment.kind === "video" && (
+                      <video src={preview} controls playsInline preload="metadata" aria-label="Preview video" className="max-h-32 max-w-full rounded-lg bg-black">
+                        <track kind="captions" />
+                      </video>
+                    )}
 
-              <Button type="button" variant="ghost" onClick={cancelEdit}>
-                Cancel
-              </Button>
-            </div>
-          )}
+                    <p className="min-w-20 flex-1 truncate">
+                      {messageAttachmentLabels[attachment.kind]} ready to send
+                    </p>
 
-          {shortcode && (
-            <div
-              className="min-w-0 overflow-x-auto overscroll-x-contain scrollbar-hide"
-              aria-label="Emoji suggestions"
-            >
-              {matches.length ? (
-                <div className="flex w-max min-w-full gap-1">
-                  {matches.map(({ emoji, name }) => (
                     <Button
-                      key={`${emoji}-${name}`}
                       type="button"
+                      size="icon"
                       variant="ghost"
-                      className="size-16 shrink-0 rounded-lg p-2 text-4xl sm:size-18 sm:text-5xl"
-                      aria-label={`Insert ${name} emoji`}
-                      title={`:${name.replaceAll(" ", "_")}:`}
-                      onClick={() => selectEmoji(emoji, name)}
+                      disabled={sending}
+                      aria-label="Remove attachment"
+                      className="size-11"
+                      onClick={() => {
+                        setAttachmentError("");
+                        clearAttachment();
+                      }}
                     >
-                      <span aria-hidden="true">{emoji}</span>
+                      <XIcon aria-hidden="true" />
                     </Button>
-                  ))}
-                </div>
-              ) : (
-                <p className="p-2 text-sm text-text-muted">No matching emoji</p>
-              )}
-            </div>
-          )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
-          {stickerSearch && !shortcode && (
-            <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
-              <div className="h-56 min-h-0 overflow-hidden">
-                <KlipyMediaGrid
-                  kind="stickers"
-                  search={stickerSearch}
-                  onSelect={(selection) => {
-                    setStickerSuggestion(null);
-                    setDraft((current) =>
-                      current.trim() === stickerSuggestion?.emoji
-                        ? ""
-                        : current,
-                    );
-                    void sendMedia(selection.value);
-                  }}
-                />
+          <MediaPicker
+            docked={dockedPicker}
+            open={pickerOpen}
+            emojiOnly={Boolean(editMessage)}
+            disabled={sending || recording.state.busy}
+            onOpenChange={(open) => {
+              if (open && dockedPicker) draftRef.current?.blur();
+              setPickerOpen(open);
+            }}
+            onShowKeyboard={() => draftRef.current?.focus({ preventScroll: true })}
+            onSelect={(selection) => {
+              if (selection.kind === "emoji") {
+                const name = emojiShortcodes.find(
+                  (item) => item.emoji === selection.value,
+                )?.name ?? "";
+                selectEmoji(selection.value, name, dockedPicker);
+                return;
+              }
+
+              if (online) void sendMedia(selection.value);
+            }}
+          >
+            {(trigger) => (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submit();
+                }}
+                className="flex max-w-3xl gap-2 mx-auto"
+              >
+                <label htmlFor={draftId} className="sr-only">
+                  {editMessage ? "Edit message" : "Message"}
+                </label>
+
+                <InputGroup className="flex min-w-0 gap-2 px-1 pl-2 rounded-full border-none">
+                  <InputGroupAddon align="inline-start" className="p-0">
+                    {trigger}
+                  </InputGroupAddon>
+
+                  <InputGroupTextarea
+                    id={draftId}
+                    name="message"
+                    ref={draftRef}
+                    value={editMessage ? editText : draft}
+                    readOnly={recording.state.busy}
+                    aria-describedby={shortcutHintId}
+                    enterKeyHint="send"
+                    onFocus={() => {
+                      if (dockedPicker) setPickerOpen(false);
+                    }}
+                    onChange={(event) => {
+                      if (editMessage) setEditText(event.target.value);
+                      else setDraft(event.target.value);
+                      trackShortcode(
+                        event.target.value,
+                        event.target.selectionStart,
+                      );
+                    }}
+                    onKeyDown={(event) => {
+                      const isImeComposing =
+                        event.nativeEvent.isComposing ||
+                        Reflect.get(event.nativeEvent, ["key", "Code"].join("")) ===
+                          229;
+                      if (event.key === "Escape" && (shortcode || stickerSearch)) {
+                        setShortcode(null);
+                        setStickerSuggestion(null);
+                      } else if (
+                        event.key === "Enter" &&
+                        shortcode &&
+                        matches[0] &&
+                        !isImeComposing
+                      ) {
+                        event.preventDefault();
+                        selectEmoji(matches[0].emoji, matches[0].name);
+                      } else if (
+                        event.key === "Enter" &&
+                        !event.shiftKey &&
+                        enterToSend &&
+                        !isImeComposing
+                      ) {
+                        event.preventDefault();
+                        submit();
+                      }
+                    }}
+                    rows={1}
+                    maxLength={4000}
+                    placeholder={editMessage ? "Edit message" : "Message"}
+                    className="max-h-36 min-h-9 min-w-0 px-0"
+                  />
+
+                  <div className="flex gap-2">
+                    {!editMessage && (
+                      <InputGroupAddon align="inline-end" className="p-0.5">
+                        <MessageAttachmentPicker
+                          disabled={sending || Boolean(recording.state.busy)}
+                          select={selectAttachment}
+                          onError={setAttachmentError}
+                        />
+                      </InputGroupAddon>
+                    )}
+
+                    <InputGroupAddon align="inline-end" className="p-0.5">
+                      {showSend ? (
+                        <Button
+                          type="submit"
+                          disabled={!canSubmit}
+                          size="icon"
+                          variant="primary"
+                          aria-label={
+                            editMessage ? "Save edited message" : "Send message"
+                          }
+                          className="shrink-0 rounded-full"
+                        >
+                          {editMessage ? <CheckIcon aria-hidden="true" /> : <RiSendPlaneFill aria-hidden="true" />}
+                        </Button>
+                      ) : (
+                        <MessageRecordButton disabled={sending || !online} recording={recording} />
+                      )}
+                    </InputGroupAddon>
+                  </div>
+                </InputGroup>
+              </form>
+            )}
+          </MediaPicker>
+          <TypographyP id={shortcutHintId} className="sr-only">
+            {enterToSend
+              ? `Press Enter to ${editMessage ? "save" : "send"}, Shift+Enter for a new line.`
+              : "Press Enter for a new line."}
+          </TypographyP>
+        </div>
+      </PopoverAnchor>
+
+      <PopoverContent
+        side="top"
+        align="center"
+        collisionPadding={8}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onInteractOutside={(event) => {
+          if (replyTo || editMessage) event.preventDefault();
+        }}
+        className="max-h-[min(22rem,var(--radix-popover-content-available-height))] w-[min(46rem,calc(100vw-1rem))] text-text-muted min-w-0 max-w-[calc(100vw-1rem)] bg-secondary/80 backdrop-blur-3xl overflow-hidden p-2"
+      >
+        {replyTo && (
+          <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+            <TypographySmall>Replying to: {replyTo.body}</TypographySmall>
+            <Button type="button" variant="ghost" onClick={onCancelReply}>
+              Cancel
+            </Button>
+          </div>
+        )}
+
+        {editMessage && (
+          <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+            <TypographySmall>
+              {editExpired
+                ? "Edit time expired"
+                : `Editing: ${editMessage.body}`}
+            </TypographySmall>
+
+            <Button type="button" variant="ghost" onClick={cancelEdit}>
+              Cancel
+            </Button>
+          </div>
+        )}
+
+        {shortcode && (
+          <div
+            className="min-w-0 overflow-x-auto overscroll-x-contain scrollbar-hide"
+            aria-label="Emoji suggestions"
+          >
+            {matches.length ? (
+              <div className="flex w-max min-w-full gap-1">
+                {matches.map(({ emoji, name }) => (
+                  <Button
+                    key={`${emoji}-${name}`}
+                    type="button"
+                    variant="ghost"
+                    className="size-16 shrink-0 rounded-lg p-2 text-4xl sm:size-18 sm:text-5xl"
+                    aria-label={`Insert ${name} emoji`}
+                    title={`:${name.replaceAll(" ", "_")}:`}
+                    onClick={() => selectEmoji(emoji, name)}
+                  >
+                    <span aria-hidden="true">{emoji}</span>
+                  </Button>
+                ))}
               </div>
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
+            ) : (
+              <p className="p-2 text-sm text-text-muted">No matching emoji</p>
+            )}
+          </div>
+        )}
 
-      <TypographyP id={shortcutHintId} className="sr-only">
-        {enterToSend
-          ? `Press Enter to ${editMessage ? "save" : "send"}, Shift+Enter for a new line.`
-          : "Press Enter for a new line."}
-      </TypographyP>
-    </div>
+        {stickerSearch && !shortcode && (
+          <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+            <div className="h-56 min-h-0 overflow-hidden">
+              <KlipyMediaGrid
+                kind="stickers"
+                search={stickerSearch}
+                onSelect={(selection) => {
+                  setStickerSuggestion(null);
+                  setDraft((current) =>
+                    current.trim() === stickerSuggestion?.emoji
+                      ? ""
+                      : current,
+                  );
+                  void sendMedia(selection.value);
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

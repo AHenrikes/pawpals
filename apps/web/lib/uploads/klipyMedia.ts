@@ -1,4 +1,7 @@
 const previewMarker = "#pawpals-preview=";
+const stickerMarker = "#pawpals-sticker";
+
+type KlipyMediaKind = "gif" | "sticker";
 
 export function getKlipyMediaUrl(value?: string | null) {
   if (!value || /\s/.test(value)) return null;
@@ -21,7 +24,10 @@ export function getKlipyMediaUrl(value?: string | null) {
 
 export function parseKlipyMedia(body: string) {
   const [source, preview] = body.trim().split(previewMarker, 2);
-  const url = getKlipyMediaUrl(source);
+  const isSticker = source?.endsWith(stickerMarker) ?? false;
+  const url = getKlipyMediaUrl(
+    isSticker ? source?.slice(0, -stickerMarker.length) : source,
+  );
   if (!url) return null;
 
   let previewUrl = null;
@@ -32,11 +38,17 @@ export function parseKlipyMedia(body: string) {
       // Older messages can contain incomplete preview metadata.
     }
   }
-  return { url, previewUrl: previewUrl === url ? null : previewUrl };
+  const kind: KlipyMediaKind = isSticker ? "sticker" : "gif";
+  return { url, previewUrl: previewUrl === url ? null : previewUrl, kind };
 }
 
-export function withMediaPreview(url: string, previewUrl?: string | null) {
+export function withMediaPreview(
+  url: string,
+  previewUrl?: string | null,
+  kind: KlipyMediaKind = "gif",
+) {
+  const source = kind === "sticker" ? url + stickerMarker : url;
   return previewUrl
-    ? `${url}${previewMarker}${encodeURIComponent(previewUrl)}`
-    : url;
+    ? `${source}${previewMarker}${encodeURIComponent(previewUrl)}`
+    : source;
 }

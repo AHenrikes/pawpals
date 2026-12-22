@@ -30,6 +30,12 @@ the configuration. Visit `http://<development-machine-LAN-IP>:3000` on the devic
 If sign-in fails, check `http://<development-machine-LAN-IP>:54321/auth/v1/health`
 from that device.
 
+Microphone recording and browser push require a secure origin. For voice notes
+on a phone, serve both the web app and the browser-facing Supabase API over HTTPS
+with certificates trusted by the phone. Point `NEXT_PUBLIC_SUPABASE_URL` at that
+HTTPS API, add the HTTPS web URLs to the auth redirect list above and restart
+the web app. On the development machine, `http://localhost:3000` can also record.
+
 ## Verification
 
 Use the [repository checks](../../README.md#verify-changes). For messaging
@@ -37,10 +43,14 @@ changes, test with two accounts and distinct active personas.
 
 ## Message uploads and push alerts
 
-Set `SUPABASE_SERVICE_ROLE_KEY` on the web server to enable private chat
-uploads and maintenance. Keep it server-only. Apply the messaging migrations
-before starting the new web build. Photos and voice notes accept up to 4 MB per
-message.
+Set `SUPABASE_SERVICE_ROLE_KEY` in `apps/web/.env` for local development or in the
+deployment's server environment. Use the `SERVICE_ROLE_KEY` from
+`npx supabase status -o env` for the local stack or the server key from the hosted
+project that matches `NEXT_PUBLIC_SUPABASE_URL`. Keep the key server-only.
+Restart the local web server or redeploy after setting it. An unset key causes
+both photo and voice uploads to return HTTP 503 with “Message uploads are
+unavailable.” Apply the messaging migrations before starting the new web build.
+Photos and voice notes accept up to 4 MB per message.
 
 To enable browser push, provision a VAPID key pair with
 `npm exec --workspace=@pawpals/web -- web-push generate-vapid-keys`. Set

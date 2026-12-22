@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowDown, MessageCircle } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState, type UIEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from "react";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
@@ -121,6 +121,7 @@ function ConversationView({
   const [contextMessages, setContextMessages] = useState<Message[]>();
   const [jumpTarget, setJumpTarget] = useState<string>();
   const displayedMessages = contextMessages ?? messages;
+  const hasMessages = displayedMessages.length > 0;
   const [unreadMessageId] = useState(() => {
     if (!selected.unread_count && !selected.marked_unread) return undefined;
     return (
@@ -178,9 +179,9 @@ function ConversationView({
       toast.error("Could not copy selected messages");
     }
   };
-  const [scrollDate, setScrollDate] = useState<string | null>(null);
+  const [historyScrolling, setHistoryScrolling] = useState(false);
   const scrollIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scrollFrame = useRef(0);
+  const header = useRef<HTMLDivElement>(null);
   const history = useRef<HTMLDivElement | null>(null);
   const setHistory = useCallback(
     (element: HTMLDivElement | null) => {
@@ -212,6 +213,43 @@ function ConversationView({
         history.current.scrollTop = history.current.scrollHeight;
     });
   };
+
+  useLayoutEffect(() => {
+    const element = header.current;
+    const pane = element?.parentElement;
+    if (!element || !pane) return;
+
+    const reserveHeaderSpace = () => {
+      pane.style.setProperty("--message-header-height", `${element.offsetHeight}px`);
+    };
+    reserveHeaderSpace();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reserveHeaderSpace);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+
+  useLayoutEffect(() => {
+    const scroller = history.current;
+    if (!atBottom || contextMessages || !scroller || !window.ResizeObserver) return;
+
+    let previousHeight = scroller.clientHeight;
+    let previousContentHeight = scroller.scrollHeight;
+    const observer = new ResizeObserver(() => {
+      const height = scroller.clientHeight;
+      const contentHeight = scroller.scrollHeight;
+      if (height === previousHeight && contentHeight === previousContentHeight) return;
+      previousHeight = height;
+      previousContentHeight = contentHeight;
+      scroller.scrollTop = contentHeight;
+    });
+    observer.observe(scroller);
+    const messageDays = scroller.querySelector(":scope > ol");
+    if (messageDays) observer.observe(messageDays);
+    return () => observer.disconnect();
+  }, [atBottom, contextMessages, hasMessages]);
+
   useEffect(() => {
     if (!jumpTarget) return;
     const frame = requestAnimationFrame(() => {
@@ -226,31 +264,15 @@ function ConversationView({
   }, [jumpTarget]);
   useEffect(
     () => () => {
-      cancelAnimationFrame(scrollFrame.current);
       if (scrollIdle.current) clearTimeout(scrollIdle.current);
     },
     [],
   );
   const handleHistoryScroll = (event: UIEvent<HTMLDivElement>) => {
     if (!contextMessages) onMessagesScroll(event);
-    const scroller = event.currentTarget;
-    if (scrollFrame.current) return;
-    scrollFrame.current = requestAnimationFrame(() => {
-      scrollFrame.current = 0;
-      const groups = scroller.querySelector("[data-message-groups]")?.children;
-      if (!groups?.length) return;
-      const top = scroller.getBoundingClientRect().top;
-      let start = 0;
-      let end = groups.length;
-      while (start < end) {
-        const mid = Math.floor((start + end) / 2);
-        if (groups[mid]!.getBoundingClientRect().bottom <= top) start = mid + 1;
-        else end = mid;
-      }
-      setScrollDate(groups[start]?.getAttribute("data-message-date") ?? null);
-      if (scrollIdle.current) clearTimeout(scrollIdle.current);
-      scrollIdle.current = setTimeout(() => setScrollDate(null), 700);
-    });
+    setHistoryScrolling(true);
+    if (scrollIdle.current) clearTimeout(scrollIdle.current);
+    scrollIdle.current = setTimeout(() => setHistoryScrolling(false), 700);
   };
   const reducedMotion = useReducedMotion();
   const newest = messages.at(-1);
@@ -278,18 +300,23 @@ function ConversationView({
     (selected.request_has_message ?? Boolean(selected.last_message));
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <MessageHeader
-        key={selected.id}
-        selected={selected}
-        standalone={standalone}
-        onCloseChat={onCloseChat}
-        onClearChat={onClearChat}
-        onSafetyUpdated={loadConversation}
-        onOpenInfo={() => setInfoOpen(true)}
-        onOpenLibrary={() => setLibraryOpen(true)}
-        onChatPreferences={onChatPreferences}
-      />
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col pt-[var(--message-header-height,4rem)]">
+      <div
+        ref={header}
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-linear-to-b from-background via-background/95 to-transparent p-2"
+      >
+        <MessageHeader
+          key={selected.id}
+          selected={selected}
+          standalone={standalone}
+          onCloseChat={onCloseChat}
+          onClearChat={onClearChat}
+          onSafetyUpdated={loadConversation}
+          onOpenInfo={() => setInfoOpen(true)}
+          onOpenLibrary={() => setLibraryOpen(true)}
+          onChatPreferences={onChatPreferences}
+        />
+      </div>
 
       <div className="flex min-h-0 min-w-0 flex-1">
         <motion.div
@@ -312,22 +339,11 @@ function ConversationView({
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            {scrollDate && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center"
-              >
-                <time className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-text-muted shadow-sm">
-                  {day(scrollDate)}
-                </time>
-              </div>
-            )}
-
             <section
               ref={setHistory}
-              tabIndex={0}
               onScroll={handleHistoryScroll}
-              className="min-h-0 flex-1 overscroll-contain [overflow-anchor:none] overflow-y-auto scrollbar-hide"
+              data-scrolling={historyScrolling || undefined}
+              className="group/history min-h-0 flex-1 scroll-pt-12 overflow-y-auto overscroll-contain scrollbar-hide [overflow-anchor:none]"
               aria-label="Message history"
             >
               {hasOlderMessages && !contextMessages && (
@@ -384,15 +400,18 @@ function ConversationView({
                 }
               />
             </section>
+
             {(!atBottom || contextMessages) && (
               <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
                 <Button
                   type="button"
                   variant="outline"
-                  className="pointer-events-auto min-h-11 rounded-full bg-background shadow-md"
+                  size={"icon-sm"}
+                  className="pointer-events-auto rounded-full bg-background/60 border-border/40 text-text-muted backdrop-blur-blur shadow-md"
+                  aria-label="Jump to latest message"
                   onClick={jumpToLatest}
                 >
-                  <ArrowDown aria-hidden="true" /> Jump to latest
+                  <ArrowDown aria-hidden="true" />
                 </Button>
               </div>
             )}

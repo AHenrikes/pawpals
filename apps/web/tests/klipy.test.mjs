@@ -126,10 +126,28 @@ test("stored media validates both URLs and keeps older Klipy messages playable",
   const source = "https://static2.klipy.com/media.gif";
   const still = "https://static.klipy.com/still.png";
   const { parseKlipyMedia, withMediaPreview } = klipyMedia;
-  assert.deepEqual(parseKlipyMedia(source), { url: source, previewUrl: null });
+  assert.deepEqual(parseKlipyMedia(source), {
+    url: source,
+    previewUrl: null,
+    kind: "gif",
+  });
   assert.deepEqual(parseKlipyMedia(withMediaPreview(source, still)), {
     url: source,
     previewUrl: still,
+    kind: "gif",
+  });
+  assert.deepEqual(
+    parseKlipyMedia(withMediaPreview(source, still, "sticker")),
+    {
+      url: source,
+      previewUrl: still,
+      kind: "sticker",
+    },
+  );
+  assert.deepEqual(parseKlipyMedia(withMediaPreview(source, null, "sticker")), {
+    url: source,
+    previewUrl: null,
+    kind: "sticker",
   });
   for (const preview of [
     "https://example.test/preview.png",
@@ -139,6 +157,7 @@ test("stored media validates both URLs and keeps older Klipy messages playable",
     assert.deepEqual(parseKlipyMedia(withMediaPreview(source, preview)), {
       url: source,
       previewUrl: null,
+      kind: "gif",
     });
   }
   assert.equal(parseKlipyMedia("https://example.test/media.gif"), null);

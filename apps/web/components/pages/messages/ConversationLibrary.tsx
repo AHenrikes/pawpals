@@ -19,6 +19,7 @@ const sections = {
   pins: "Pins",
   image: "Photos",
   voice: "Voice notes",
+  video: "Videos",
 } as const;
 type Section = keyof typeof sections;
 type Page = { messages: Message[]; hasMore: boolean };
@@ -78,14 +79,24 @@ export default function ConversationLibrary({
         if (!open) close();
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent
+        className="sm:max-w-lg"
+        onEscapeKeyDown={(event) => {
+          if (!(event.target instanceof Element)) return;
+          const photoViewer = event.target.closest<HTMLDialogElement>("dialog[open]");
+          if (!photoViewer) return;
+          // Radix handles Escape before the browser can dismiss the nested photo viewer.
+          event.preventDefault();
+          photoViewer.close();
+        }}
+      >
         <DialogTitle>Conversation history</DialogTitle>
         <DialogDescription>
           Find a message, saved pin, or attachment in this conversation.
         </DialogDescription>
         <fieldset
           aria-label="History filters"
-          className="grid grid-cols-2 gap-1 sm:grid-cols-4"
+          className="grid grid-cols-2 gap-1 sm:grid-cols-5"
         >
           {(Object.keys(sections) as Section[]).map((section) => (
             <Button
@@ -146,6 +157,9 @@ export default function ConversationLibrary({
                   messageId={message.id}
                   actor={actor}
                   kind={message.attachment_kind}
+                  senderName={message.sender_name ?? "Member"}
+                  senderAvatarUrl={message.sender_avatar_url}
+                  createdAt={message.created_at}
                 />
               )}
 

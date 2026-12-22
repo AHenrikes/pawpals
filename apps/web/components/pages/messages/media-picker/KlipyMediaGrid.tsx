@@ -1,11 +1,11 @@
 "use client";
 
 import { getKlipyMediaUrl, withMediaPreview } from "@/lib/uploads/klipyMedia";
-import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import { Skeleton } from "@repo/ui/skeleton";
 import { TypographySmall } from "@repo/ui/typography";
-import type { MediaPickerProviderProps } from "./types";
 import { useKlipyItems } from "./useKlipyItems";
+import type { MediaPickerProviderProps } from "./types";
+import KlipySticker from "./KlipySticker";
 
 export function KlipyMediaGrid({
   kind,
@@ -14,7 +14,6 @@ export function KlipyMediaGrid({
 }: MediaPickerProviderProps & { kind: "gifs" | "stickers" }) {
   const { items, loading, loadingMore, error, moreError, onScroll, loadMore } =
     useKlipyItems(kind, search);
-  const { reduceMotion } = useAppPreferences();
   const isGif = kind === "gifs";
   const label = isGif ? "GIFs" : "stickers";
 
@@ -44,7 +43,7 @@ export function KlipyMediaGrid({
       >
         {items.map(({ id, title, url, previewUrl }) => {
           const still = getKlipyMediaUrl(previewUrl);
-          const source = still ?? (reduceMotion ? null : getKlipyMediaUrl(url));
+          const source = getKlipyMediaUrl(url);
           return (
             <button
               key={id}
@@ -55,11 +54,22 @@ export function KlipyMediaGrid({
               onClick={() =>
                 onSelect({
                   kind: isGif ? "gif" : "sticker",
-                  value: withMediaPreview(url, still),
+                  value: withMediaPreview(
+                    url,
+                    still,
+                    isGif ? "gif" : "sticker",
+                  ),
                 })
               }
             >
-              {source ? (
+              {source && !isGif ? (
+                <KlipySticker
+                  key={source}
+                  url={source}
+                  previewUrl={still}
+                  fallback={title}
+                />
+              ) : source ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={source}

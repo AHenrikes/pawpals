@@ -13,20 +13,31 @@ import { createAdmin } from "@repo/supabase/admin";
 import sharp from "sharp";
 import { NextResponse, after } from "next/server";
 import { dispatchMessagePush } from "@/lib/api/messagePush";
+import {
+  messageAttachmentLabels,
+  messageAttachmentLimit,
+  messageImageTypes,
+} from "@/lib/uploads/messageAttachments";
 
 type Context = { params: Promise<{ id: string; messageId: string }> };
 const bucket = "conversation-media";
-const maxBytes = 4 * 1024 * 1024;
+const maxBytes = messageAttachmentLimit;
 const audioFormats = {
   "audio/webm": "webm",
   "audio/mp4": "mp4",
   "audio/ogg": "ogg",
+} as const;
+const videoFormats = {
+  "video/webm": "video.webm",
+  "video/mp4": "video.mp4",
 } as const;
 const contentTypes = {
   webp: "image/webp",
   webm: "audio/webm",
   mp4: "audio/mp4",
   ogg: "audio/ogg",
+  "video.webm": "video/webm",
+  "video.mp4": "video/mp4",
 } as const;
 
 async function readUpload(request: Request) {
@@ -66,11 +77,15 @@ export const POST = withUser(
     if (!isUuid(actor) || !isUuid(messageId) || !chat)
       return badRequest("Invalid attachment.");
     const admin = createAdmin();
-    if (!admin)
+    if (!admin) {
+      console.error(
+        "Message uploads require SUPABASE_SERVICE_ROLE_KEY on the web server.",
+      );
       return NextResponse.json(
         { error: "Message uploads are unavailable." },
-        { status: 503 },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
       );
+    }
     const db = supabase.schema("social");
     const scope = { p_actor: actor, ...chat };
     const { data: existing, error: existingError } = await db.rpc(
@@ -110,10 +125,7 @@ export const POST = withUser(
 
     let bytes = Buffer.from(await file.arrayBuffer());
     let format: keyof typeof contentTypes;
-    if (
-      kind === "image" &&
-      ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)
-    ) {
+    if (kind === "image" && messageImageTypes.includes(file.type)) {
       try {
         bytes = await sharp(bytes, { limitInputPixels: 16_000_000 })
           .rotate()
@@ -129,18 +141,23 @@ export const POST = withUser(
         return badRequest("Choose a supported image with up to 16 megapixels.");
       }
       format = "webp";
-    } else if (kind === "voice" && Object.hasOwn(audioFormats, file.type)) {
-      format = audioFormats[file.type as keyof typeof audioFormats];
+    } else if (
+      (kind === "voice" && Object.hasOwn(audioFormats, file.type)) ||
+      (kind === "video" && Object.hasOwn(videoFormats, file.type))
+    ) {
+      format = kind === "voice"
+        ? audioFormats[file.type as keyof typeof audioFormats]
+        : videoFormats[file.type as keyof typeof videoFormats];
       const signature =
-        format === "webm"
+        format.endsWith("webm")
           ? bytes.subarray(0, 4).toString("hex") === "1a45dfa3"
-          : format === "mp4"
+          : format.endsWith("mp4")
             ? bytes.toString("ascii", 4, 8) === "ftyp"
             : bytes.toString("ascii", 0, 4) === "OggS";
-      if (!signature) return badRequest("The voice note could not be read.");
+      if (!signature) return badRequest("The recording could not be read.");
     } else
       return badRequest(
-        "Choose a JPEG, PNG, GIF, WebP image or a supported voice note.",
+        "Choose a JPEG, PNG, GIF or WebP image, or a supported recording.",
       );
 
     const path = `${actor}/${id}/${messageId}.${format}`;
@@ -159,11 +176,11 @@ export const POST = withUser(
       return serverError("Conversation attachment upload failed");
     const { data, error } = await db.rpc("send_message_attachment", {
       ...scope,
-      p_body: body.trim() || (kind === "image" ? "Photo" : "Voice note"),
+      p_body: body.trim() || messageAttachmentLabels[kind],
       p_client_message_id: messageId,
       p_reply: reply,
       p_kind: kind,
-      p_format: format,
+      p_format: format.split(".").at(-1),
     });
     if (error?.code === "42501")
       return forbidden("This conversation or reply target is unavailable.");
@@ -196,7 +213,8 @@ export const GET = withUser(
     if (error || !attachment) return notFound();
     const format = attachment.path
       .split(".")
-      .at(-1) as keyof typeof contentTypes;
+      .slice(1)
+      .join(".") as keyof typeof contentTypes;
     if (!Object.hasOwn(contentTypes, format)) return notFound();
     const { data } = await supabase.storage
       .from(bucket)
@@ -210,7 +228,7 @@ export const GET = withUser(
     if (params.get("download") === "1")
       headers.set(
         "Content-Disposition",
-        `attachment; filename="pawpals-message.${format}"`,
+        `attachment; filename="pawpals-message.${format.split(".").at(-1)}"`,
       );
     return mediaResponse(data, headers, request.headers.get("range"));
   },

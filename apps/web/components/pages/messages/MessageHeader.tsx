@@ -65,8 +65,8 @@ export default function MessageHeader({
   return (
     <header
       className={cn(
-        "flex shrink-0 min-h-14 items-center gap-1 border-b border-border/60 px-1 py-1",
-        standalone && "gap-2 px-2 md:px-4",
+        "pointer-events-auto mx-auto flex min-h-12 max-w-3xl items-center gap-1 rounded-full bg-input px-1 py-1",
+        standalone && "gap-2 px-2",
       )}
     >
       {standalone && <BackToChats />}
@@ -75,7 +75,7 @@ export default function MessageHeader({
         variant="ghost"
         onClick={onOpenInfo}
         aria-haspopup="dialog"
-        className="h-auto min-h-11 flex-1 justify-start gap-2 whitespace-normal text-start hover:bg-transparent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary motion-reduce:transition-none"
+        className="h-auto min-h-11 flex-1 justify-start gap-2 rounded-full whitespace-normal text-start hover:bg-transparent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary motion-reduce:transition-none"
       >
         {!isGroup && (
           <span aria-hidden="true">
@@ -104,7 +104,7 @@ export default function MessageHeader({
         type="button"
         size="icon"
         variant="ghost"
-        className="size-11 shrink-0"
+        className="size-11 shrink-0 rounded-full"
         aria-label="Search, pins, and shared media"
         onClick={onOpenLibrary}
       >
