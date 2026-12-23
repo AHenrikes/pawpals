@@ -6,16 +6,12 @@ import { AUTH_ROUTES } from "@/lib/constants/auth";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
-import { Circle, EyeIcon, EyeOffIcon, MessagesSquare } from "lucide-react";
+import { Circle, MessagesSquare } from "lucide-react";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@repo/ui/field";
 import { validateSignIn } from "@/lib/auth/auth-validation";
 import Link from "next/link";
 import AuthCardHeader from "@/components/pages/(sign-in-up)/AuthCardHeader";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/input-group";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { useState } from "react";
 import { TypographyH2, TypographyP } from "@repo/ui/typography";
 
@@ -80,38 +76,17 @@ export default function SignIn() {
               </Link>
             </div>
 
-            <InputGroup className="h-12 pr-2 bg-secondary border-none rounded-sm has-[[data-slot=input-group-control]:focus-visible]:ring-foreground/10 has-[[data-slot=input-group-control]:focus-visible]:ring-1">
-              <InputGroupInput
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="••••••••"
-                value={values.password}
-                onChange={(e) => handleChange("password", e.target.value)}
-                variant={"variant"}
-                className="h-12"
-                required
-              />
-
-              <InputGroupAddon
-                align={"inline-end"}
-                className="p-0 cursor-pointer text-text-muted hover:text-text"
-              >
-                <Button
-                  type="button"
-                  variant="none"
-                  size="icon-lg"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword((visible) => !visible)}
-                >
-                  {!showPassword ? (
-                    <EyeOffIcon aria-hidden="true" />
-                  ) : (
-                    <EyeIcon aria-hidden="true" />
-                  )}
-                </Button>
-              </InputGroupAddon>
-            </InputGroup>
+            <PasswordInput
+              id="password"
+              name="password"
+              visible={showPassword}
+              onToggleVisibility={() => setShowPassword((visible) => !visible)}
+              value={values.password}
+              onChange={(e) => handleChange("password", e.target.value)}
+              variant="variant"
+              className="h-12"
+              required
+            />
           </Field>
 
           <FieldError className="pb-4">{error}</FieldError>

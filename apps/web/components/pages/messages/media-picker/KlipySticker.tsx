@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { limitImagePlayback } from "@/lib/uploads/limitImagePlayback";
-import { useHasEnteredView } from "./useHasEnteredView";
+import { useHasEnteredView } from "@/hooks/useHasEnteredView";
 
 export default function KlipySticker({
   url,

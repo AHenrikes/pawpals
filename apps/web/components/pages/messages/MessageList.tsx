@@ -8,7 +8,7 @@ import {
   TypographyXSmall,
 } from "@repo/ui/typography";
 import type { FursonaTypes } from "@/types/fursona";
-import type { Conversation, Message } from "./useMessagesPage";
+import type { Conversation, Message } from "@/types/messages";
 import MessageRow from "./MessageRow";
 
 export type MessageListProps = {

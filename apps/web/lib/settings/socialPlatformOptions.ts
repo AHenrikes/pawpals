@@ -1,6 +1,6 @@
-import { ProfileSocialPlatform } from "@/types/fursona";
+import type { ProfileSocialPlatform } from "@/types/fursona";
 
-const platformOptions: Array<{ value: ProfileSocialPlatform; label: string }> =
+export const socialPlatformOptions: Array<{ value: ProfileSocialPlatform; label: string }> =
   [
     { value: "website", label: "Website" },
     { value: "bluesky", label: "Bluesky" },
@@ -12,7 +12,3 @@ const platformOptions: Array<{ value: ProfileSocialPlatform; label: string }> =
     { value: "x", label: "X" },
     { value: "youtube", label: "YouTube" },
   ];
-
-export default function usePlatformOption() {
-  return platformOptions;
-}

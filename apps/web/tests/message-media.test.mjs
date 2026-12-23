@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
-import { getMessageEmojis } from "../components/pages/messages/media-picker/messageEmoji.ts";
+import { getMessageEmojis } from "../lib/messages/messageEmoji.ts";
 import { limitImagePlayback } from "../lib/uploads/limitImagePlayback.ts";
 
 test("classifies standalone emoji without splitting compound sequences", () => {

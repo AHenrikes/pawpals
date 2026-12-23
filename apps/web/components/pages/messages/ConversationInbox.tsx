@@ -13,13 +13,12 @@ import {
   TypographySmall,
   TypographyXSmall,
 } from "@repo/ui/typography";
-import { type Conversation } from "./MessagesPage";
-import type { GroupInvitation, InboxView } from "./useConversationInbox";
+import type { Conversation, GroupInvitation, InboxView } from "@/types/messages";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import GroupInvitationList from "./GroupInvitationList";
 
 
-type MessageAsideProps = {
+type ConversationInboxProps = {
   standalone: boolean;
   view: InboxView;
   setView: (view: InboxView) => void;
@@ -271,7 +270,7 @@ function ChatListState({
   return <EmptyState query={query} />;
 }
 
-export default function MessageAside({
+export default function ConversationInbox({
   standalone,
   view,
   setView,
@@ -291,7 +290,7 @@ export default function MessageAside({
   hasOlderChats,
   olderChatsLoading,
   loadOlderChats,
-}: Readonly<MessageAsideProps>) {
+}: Readonly<ConversationInboxProps>) {
   return (
     <section
       aria-label="Chats"

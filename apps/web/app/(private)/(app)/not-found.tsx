@@ -1,4 +1,4 @@
-import PageState from "@/components/pages/PageState";
+import PageState from "@/components/ui/PageState";
 
 export default function NotFound() {
   return <PageState />;

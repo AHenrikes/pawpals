@@ -4,12 +4,10 @@ import { useEffect, useRef } from "react";
 import { cn } from "@repo/ui/lib/utils";
 import { useUser } from "@/providers/UserProvider";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
-import { useMessagesPage } from "./useMessagesPage";
-import MessageAside from "./MessageAside";
+import { useMessagesPage } from "@/hooks/social/messages/useMessagesPage";
+import ConversationInbox from "./ConversationInbox";
 import ConversationPane from "./ConversationPane";
 import NewMessageDialog from "./NewMessageDialog";
-
-export type { Conversation, Message } from "./useMessagesPage";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
@@ -113,7 +111,7 @@ function MessagesWorkspace({
         )}
         aria-label="Messages"
       >
-        <MessageAside
+        <ConversationInbox
           standalone={standalone}
           view={page.view}
           setView={page.setInboxView}

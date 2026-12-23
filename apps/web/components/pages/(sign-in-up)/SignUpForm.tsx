@@ -1,14 +1,8 @@
 import { Field, FieldError, FieldGroup, FieldLabel } from "@repo/ui/field";
 import { Input } from "@repo/ui/input";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupButton,
-} from "@repo/ui/input-group";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { type FursonaCreate } from "@/types/fursona";
 import CreateFursona from "../../features/CreateFursona";
 import AuthCardFooter from "./AuthCardFooter";
@@ -158,36 +152,20 @@ export default function SignUpForm({
                 <Field>
                   <FieldLabel htmlFor="password">Password</FieldLabel>
 
-                  <InputGroup className="h-12 pr-2 bg-secondary border-none rounded-sm has-[[data-slot=input-group-control]:focus-visible]:ring-foreground/10 has-[[data-slot=input-group-control]:focus-visible]:ring-1">
-                    <InputGroupInput
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      name="new-password"
-                      autoComplete="new-password"
-                      placeholder={showPassword ? "password" : "••••••••"}
-                      value={values.password}
-                      onChange={(e) => handleChange("password", e.target.value)}
-                      className="focus-visible:ring-foreground/10"
-                      required
-                    />
-
-                    <InputGroupAddon align="inline-end" className="p-0">
-                      <InputGroupButton
-                        variant="ghost"
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
-                        onClick={() => setShowPassword((visible) => !visible)}
-                        className="text-text-muted hover:text-text"
-                      >
-                        {showPassword ? (
-                          <EyeIcon aria-hidden="true" />
-                        ) : (
-                          <EyeOffIcon aria-hidden="true" />
-                        )}
-                      </InputGroupButton>
-                    </InputGroupAddon>
-                  </InputGroup>
+                  <PasswordInput
+                    id="password"
+                    name="new-password"
+                    autoComplete="new-password"
+                    visible={showPassword}
+                    onToggleVisibility={() =>
+                      setShowPassword((visible) => !visible)
+                    }
+                    visiblePlaceholder="password"
+                    value={values.password}
+                    onChange={(e) => handleChange("password", e.target.value)}
+                    className="focus-visible:ring-foreground/10"
+                    required
+                  />
                 </Field>
 
                 <Field>

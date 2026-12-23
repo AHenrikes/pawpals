@@ -18,7 +18,7 @@ import {
   settingsGroups,
   settingsSectionLabel,
   type SettingsSectionId,
-} from "./settingsSearch";
+} from "@/lib/settings/settingsSearch";
 import { Button } from "@repo/ui/button";
 
 export type EditProfileSection = SettingsSectionId | null;

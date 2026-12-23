@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@repo/ui/button";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
-import { type GroupInvitation } from "./useConversationInbox";
+import { type GroupInvitation } from "@/types/messages";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
 import { getInitials } from "@/lib/helpers/getInitials";
 import { TypographyXSmall } from "@repo/ui/typography";

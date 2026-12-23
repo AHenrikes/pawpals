@@ -10,7 +10,7 @@ import { TypographySmall } from "@repo/ui/typography";
 import { mediaImageLoader } from "@/lib/uploads/mediaImageLoader";
 import { Button } from "@repo/ui/button";
 import { type FursonaProfile } from "@/types/fursona";
-import { type Conversation } from "./MessagesPage";
+import { type Conversation } from "@/types/messages";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import useAchievement from "@/hooks/useAchievement";
 

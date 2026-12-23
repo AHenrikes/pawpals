@@ -3,7 +3,7 @@
 import { getKlipyMediaUrl, withMediaPreview } from "@/lib/uploads/klipyMedia";
 import { Skeleton } from "@repo/ui/skeleton";
 import { TypographySmall } from "@repo/ui/typography";
-import { useKlipyItems } from "./useKlipyItems";
+import { useKlipyItems } from "@/hooks/social/messages/useKlipyItems";
 import type { MediaPickerProviderProps } from "./types";
 import KlipySticker from "./KlipySticker";
 

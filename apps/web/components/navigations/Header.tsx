@@ -12,7 +12,7 @@ import { motion } from "framer-motion";
 import { NotificationBell } from "./NotificationBell";
 import { MaximizeIcon, MinimizeIcon } from "lucide-react";
 import { toast } from "@repo/ui/sonner";
-import { useCurrentPath } from "@/hooks/usePath";
+import { usePathname } from "next/navigation";
 import { useHeaderSearch } from "./HeaderSearchProvider";
 import AvatarIcon from "../avatar-icons/AvatarIcon";
 import HeaderSearchInput from "./HeaderSearchInput";
@@ -38,7 +38,7 @@ function getFullscreenState() {
 }
 
 export default function Header() {
-  const pathname = useCurrentPath();
+  const pathname = usePathname();
   const { query, setQuery } = useHeaderSearch();
   const [searchOpen, setSearchOpen] = useState(false);
   const { reduceMotion } = useAppPreferences();

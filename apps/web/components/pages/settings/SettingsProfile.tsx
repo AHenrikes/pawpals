@@ -47,7 +47,7 @@ import {
   UsersIcon,
   XIcon,
 } from "lucide-react";
-import usePlatformOption from "@/hooks/usePlatformOption";
+import { socialPlatformOptions } from "@/lib/settings/socialPlatformOptions";
 import useAchievement from "@/hooks/useAchievement";
 
 const profileThemeLabels = {
@@ -200,7 +200,6 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
   const { navigate } = usePageTransition();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
-  const platformOptions = usePlatformOption();
   const achievements = useAchievement();
   const [newChange, setNewChange] = useState(false);
   const formFursonaId = useRef(currentFursona.id);
@@ -556,7 +555,7 @@ export default function SettingsProfile(props: Readonly<SettingsProfileProps>) {
                     }
                     className="h-11 rounded-lg border border-border/60 bg-surface px-3 text-sm outline-none focus:border-primary/60 focus:ring-3 focus:ring-primary/20 md:bg-surface/55 md:backdrop-blur-lg"
                   >
-                    {platformOptions.map((option) => (
+                    {socialPlatformOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>

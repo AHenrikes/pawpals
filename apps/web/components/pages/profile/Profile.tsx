@@ -21,7 +21,7 @@ import ProfileAside from "@/components/pages/profile/ProfileAside";
 import ProfilePageSkeleton from "@/components/pages/profile/ProfilePageSkeleton";
 import ProfileAbout from "@/components/pages/profile/ProfileAbout";
 import SettingsPage from "@/components/pages/settings/SettingsPage";
-import PageState from "@/components/pages/PageState";
+import PageState from "@/components/ui/PageState";
 import ProfileContent from "./ProfileContent";
 import ReturnHeader from "@/components/navigations/ReturnHeader";
 import ProfileConnections, { type ConnectionTab } from "./ProfileConnections";

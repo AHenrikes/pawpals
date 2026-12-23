@@ -7,7 +7,7 @@ import useIsMobile from "@/hooks/useIsMobile";
 import { useUser } from "@/providers/UserProvider";
 import { cn } from "@repo/ui/lib/utils";
 import { useReturnHeader } from "@/components/navigations/ReturnHeaderProvider";
-import type { SettingsSectionId } from "./settingsSearch";
+import type { SettingsSectionId } from "@/lib/settings/settingsSearch";
 import EditProfileAside, { type EditProfileSection } from "./SettingsAside";
 import SettingsAccount from "./SettingsAccount";
 import SettingsProfile from "./SettingsProfile";

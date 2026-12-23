@@ -2,7 +2,7 @@ import { Download, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
-import { useHasEnteredView } from "./media-picker/useHasEnteredView";
+import { useHasEnteredView } from "@/hooks/useHasEnteredView";
 
 const barCount = 36;
 const emptyWaveform = Array.from({ length: barCount }, () => 0);

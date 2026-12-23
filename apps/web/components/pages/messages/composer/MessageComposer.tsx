@@ -1,11 +1,4 @@
-import {
-  CheckIcon,
-  CornerUpLeftIcon,
-  CopyIcon,
-  ForwardIcon,
-  XIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { CheckIcon, XIcon } from "lucide-react";
 import { RiSendPlaneFill } from "react-icons/ri";
 import {
   useEffect,
@@ -27,21 +20,21 @@ import {
 } from "@repo/ui/input-group";
 import { TypographyP, TypographySmall } from "@repo/ui/typography";
 import { Popover, PopoverAnchor, PopoverContent } from "@repo/ui/popover";
-import { KlipyMediaGrid } from "./media-picker/KlipyMediaGrid";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { KlipyMediaGrid } from "../media-picker/KlipyMediaGrid";
 import {
   emojiShortcodes,
   findEmojiShortcodes,
-} from "./media-picker/emojiShortcodes";
-import type {
-  AttachmentDraft,
-  Message,
-  useMessagesPage,
-} from "./useMessagesPage";
-import { useMessageRecording } from "./useMessageRecording";
+} from "@/lib/messages/emojiCatalog";
+import type { AttachmentDraft, Message, SendStatus } from "@/types/messages";
+import { useMessageRecording } from "@/hooks/social/messages/useMessageRecording";
 import { messageAttachmentLabels } from "@/lib/uploads/messageAttachments";
 import MessageAttachmentPicker from "./MessageAttachmentPicker";
 import MessageRecordButton from "./MessageRecordButton";
-import MediaPicker from "./media-picker/MediaPicker";
+import MessageSelectionToolbar, {
+  type MessageSelection,
+} from "./MessageSelectionToolbar";
+import MediaPicker from "../media-picker/MediaPicker";
 
 function subscribeToConnection(change: () => void) {
   window.addEventListener("online", change);
@@ -51,7 +44,7 @@ function subscribeToConnection(change: () => void) {
     window.removeEventListener("offline", change);
   };
 }
-export type MessageInputProps = {
+export type MessageComposerProps = {
   sendMessage: () => Promise<void>;
   sendMedia: (mediaUrl: string) => Promise<void>;
   draft: string;
@@ -61,7 +54,7 @@ export type MessageInputProps = {
   attachment?: AttachmentDraft;
   selectAttachment: (file: File, kind: AttachmentDraft["kind"]) => void;
   clearAttachment: () => void;
-  sendStatus: ReturnType<typeof useMessagesPage>["sendStatus"];
+  sendStatus: SendStatus | undefined;
   retrySend: () => Promise<void>;
   dismissSendStatus: () => void;
   setDraft: Dispatch<SetStateAction<string>>;
@@ -73,107 +66,12 @@ export type MessageInputProps = {
   editBusy: boolean;
   cancelEdit: () => void;
   saveEdit: () => Promise<void>;
-  selection?: {
-    messages: Message[];
-    onDelete: () => Promise<void>;
-    onCopy: () => Promise<void>;
-    onForward: () => void;
-    onReply: () => void;
-    onClear: () => void;
-  };
+  selection?: MessageSelection;
 };
-
-function SelectionToolbar({
-  selection,
-}: Readonly<{ selection: NonNullable<MessageInputProps["selection"]> }>) {
-  return (
-    <div className="relative w-full shrink-0 border-t border-border bg-background p-2">
-      <fieldset className="mx-auto flex min-h-14 max-w-3xl items-center justify-center gap-2 rounded-full md:hidden">
-        <legend className="sr-only">Selected message actions</legend>
-        <Button
-          type="button"
-          variant="ghost"
-          className="min-h-12 flex-1 rounded-full bg-secondary"
-          disabled={selection.messages.length !== 1}
-          title={
-            selection.messages.length !== 1
-              ? "Select one message to reply"
-              : undefined
-          }
-          onClick={selection.onReply}
-        >
-          <CornerUpLeftIcon aria-hidden="true" /> Reply
-        </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          className="min-h-12 flex-1 rounded-full bg-secondary"
-          onClick={selection.onForward}
-        >
-          <ForwardIcon aria-hidden="true" /> Forward
-        </Button>
-      </fieldset>
-
-      <fieldset className="mx-auto hidden min-h-14 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-full bg-secondary px-2 md:grid">
-        <legend className="sr-only">Selected message actions</legend>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-11 justify-self-start rounded-full"
-          aria-label="Delete selected messages for me"
-          title="Delete selected messages for me"
-          onClick={() => void selection.onDelete()}
-        >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
-
-        <div className="flex min-w-0 items-center gap-1 text-sm font-medium">
-          <output className="truncate">
-            {selection.messages.length} message selected
-          </output>
-        </div>
-
-        <div className="flex shrink-0 items-center justify-self-end gap-1">
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="size-11 rounded-full"
-            aria-label="Copy selected messages"
-            title="Copy selected messages"
-            onClick={() => void selection.onCopy()}
-          >
-            <CopyIcon aria-hidden="true" />
-          </Button>
-
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="size-11 rounded-full"
-            aria-label="Forward selected messages"
-            title="Forward selected messages"
-            onClick={selection.onForward}
-          >
-            <ForwardIcon aria-hidden="true" />
-          </Button>
-        </div>
-      </fieldset>
-    </div>
-  );
-}
 
 const dockedPickerQuery = "(width < 48rem), (pointer: coarse)";
 
-function subscribeToPickerLayout(change: () => void) {
-  const query = window.matchMedia(dockedPickerQuery);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-}
-
-export default function MessageInput({
+export default function MessageComposer({
   sendMessage,
   sendMedia,
   draft,
@@ -195,7 +93,7 @@ export default function MessageInput({
   cancelEdit,
   saveEdit,
   selection,
-}: Readonly<MessageInputProps>) {
+}: Readonly<MessageComposerProps>) {
   const online = useSyncExternalStore(
     subscribeToConnection,
     () => navigator.onLine,
@@ -214,11 +112,7 @@ export default function MessageInput({
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const draftId = useId();
   const shortcutHintId = `${draftId}-shortcuts`;
-  const dockedPicker = useSyncExternalStore(
-    subscribeToPickerLayout,
-    () => window.matchMedia(dockedPickerQuery).matches,
-    () => false,
-  );
+  const dockedPicker = useMediaQuery(dockedPickerQuery);
   const [pickerOpen, setPickerOpen] = useState(false);
   const dockOpen = dockedPicker && pickerOpen;
   const [attachmentError, setAttachmentError] = useState("");
@@ -317,7 +211,7 @@ export default function MessageInput({
   );
 
   if (selection?.messages.length)
-    return <SelectionToolbar selection={selection} />;
+    return <MessageSelectionToolbar selection={selection} />;
 
   return (
     <Popover

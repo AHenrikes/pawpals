@@ -1,4 +1,4 @@
-import PageState from "@/components/pages/PageState";
+import PageState from "@/components/ui/PageState";
 import ReturnHeader from "@/components/navigations/ReturnHeader";
 
 export default function ProfileNotFound() {

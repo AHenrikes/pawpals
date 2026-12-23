@@ -7,7 +7,7 @@ import { Button } from "@repo/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/popover";
 import { api } from "@/lib/api/api-client";
 import { useUser } from "@/providers/UserProvider";
-import { useConversationInbox } from "@/components/pages/messages/useConversationInbox";
+import { useConversationInbox } from "@/hooks/social/messages/useConversationInbox";
 import { useMessagePreferences } from "@/hooks/social/messages/useMessagePreferences";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
 import {

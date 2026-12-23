@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { searchSettings } from "../components/pages/settings/settingsSearch.ts";
+import { searchSettings } from "../lib/settings/settingsSearch.ts";
 
 test("search finds a setting inside its section", () => {
   assert.deepEqual(

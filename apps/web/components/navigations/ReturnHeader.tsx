@@ -7,7 +7,7 @@ import { Searchbar } from "../modals/search/Searchbar";
 import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 import { useState } from "react";
 import { cn } from "@repo/ui/lib/utils";
-import { useCurrentPath } from "@/hooks/usePath";
+import { usePathname } from "next/navigation";
 import { TypographyH1 } from "@repo/ui/typography";
 import { useReturnHeader } from "./ReturnHeaderProvider";
 import { motion } from "framer-motion";
@@ -35,7 +35,7 @@ export default function ReturnHeader({
 }: Readonly<ReturnHeaderProp>) {
   const { reduceMotion } = useAppPreferences();
   const { back, navigate } = usePageTransition();
-  const pathname = useCurrentPath();
+  const pathname = usePathname();
   const profilePage = getUsername(pathname);
   const { override, searchQuery, setSearchQuery } = useReturnHeader();
   const [searchOpen, setSearchOpen] = useState(false);

@@ -10,17 +10,19 @@ import { cn } from "@repo/ui/lib/utils";
 import { toast } from "@repo/ui/sonner";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { TypographyH2, TypographyP } from "@repo/ui/typography";
-import { type Conversation, Message } from "./useMessagesPage";
+import { type Conversation, Message } from "@/types/messages";
 import MessageList, { type MessageListProps } from "./MessageList";
-import MessageInput, { type MessageInputProps } from "./MessageInput";
+import MessageComposer, {
+  type MessageComposerProps,
+} from "./composer/MessageComposer";
 import MessageHeader, { type MessageHeaderActions } from "./MessageHeader";
-import MessageInfoAside from "./MessageAsideInfo";
+import ConversationInfoPanel from "./conversation-info/ConversationInfoPanel";
 import ForwardMessageDialog from "./ForwardMessageDialog";
 import ConversationLibrary from "./ConversationLibrary";
 import ReportMessageDialog from "./ReportMessageDialog";
 import { api } from "@/lib/api/api-client";
 
-type ConversationPaneProps = MessageInputProps &
+type ConversationPaneProps = MessageComposerProps &
   Omit<MessageHeaderActions, "onOpenInfo" | "onSafetyUpdated"> &
   Omit<
     MessageListProps,
@@ -468,7 +470,7 @@ function ConversationView({
               (selected.can_message !== false &&
                 !requestReceived &&
                 !requestSent)) && (
-              <MessageInput
+              <MessageComposer
                 sendMessage={sendMessage}
                 sendMedia={sendMedia}
                 draft={draft}
@@ -506,7 +508,7 @@ function ConversationView({
             )}
         </motion.div>
 
-        <MessageInfoAside
+        <ConversationInfoPanel
           selected={selected}
           messages={messages}
           open={infoOpen}

@@ -5,7 +5,7 @@ import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 import { cn } from "@repo/ui/lib/utils";
 import { TypographyXSmall } from "@repo/ui/typography";
 import { useMessagePresence } from "@/providers/MessagePresenceProvider";
-import type { Conversation } from "./useMessagesPage";
+import type { Conversation } from "@/types/messages";
 import Link from "next/link";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import MessageActionsMenu from "./MessageActionsMenu";

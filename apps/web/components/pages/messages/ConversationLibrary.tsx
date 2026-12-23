@@ -11,7 +11,7 @@ import {
 import { Input } from "@repo/ui/input";
 import { api } from "@/lib/api/api-client";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
-import { type Message } from "./useMessagesPage";
+import { type Message } from "@/types/messages";
 import MessageAttachment from "./MessageAttachment";
 
 const sections = {

@@ -8,8 +8,8 @@ import {
 } from "@repo/ui/dialog";
 import { Input } from "@repo/ui/input";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
-import { useConversationInbox } from "./useConversationInbox";
-import type { Message } from "./useMessagesPage";
+import { useConversationInbox } from "@/hooks/social/messages/useConversationInbox";
+import type { Message } from "@/types/messages";
 
 export default function ForwardMessageDialog({
   actor,

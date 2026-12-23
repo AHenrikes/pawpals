@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Bubble, BubbleContent } from "@repo/ui/bubble";
 import { cn } from "@repo/ui/lib/utils";
 import { parseKlipyMedia } from "@/lib/uploads/klipyMedia";
-import { getMessageEmojis } from "./media-picker/messageEmoji";
-import { useHasEnteredView } from "./media-picker/useHasEnteredView";
+import { getMessageEmojis } from "@/lib/messages/messageEmoji";
+import { useHasEnteredView } from "@/hooks/useHasEnteredView";
 import KlipySticker from "./media-picker/KlipySticker";
 
 export function getMessageContent(body: string, hasAttachment = false) {

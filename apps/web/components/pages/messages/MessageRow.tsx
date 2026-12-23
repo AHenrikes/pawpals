@@ -33,7 +33,7 @@ import {
   MessageFooter,
   MessageHeader,
 } from "@repo/ui/message";
-import type { Message as ChatMessage } from "./useMessagesPage";
+import type { Message as ChatMessage } from "@/types/messages";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import MessageBubble, { getMessageContent } from "./MessageBubble";
 import { TypographySmall } from "@repo/ui/typography";

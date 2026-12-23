@@ -8,7 +8,7 @@ import {
 import { api } from "@/lib/api/api-client";
 import { getErrorMessage } from "@/lib/helpers/error-utils";
 import { useMessageRealtime } from "@/providers/MessageRealtimeProvider";
-import type { Conversation, Message } from "./useMessagesPage";
+import type { Conversation, Message } from "@/types/messages";
 
 type HistoryPage = {
   conversation: Conversation;

@@ -23,7 +23,7 @@ import { toast } from "@repo/ui/sonner";
 import { useUser } from "@/providers/UserProvider";
 import { LockScreen } from "@/lib/helpers/lockBody";
 import { CreateFursonaPanelModal } from "@/components/modals/CreateFursonaPanelModal";
-import { useCurrentPath } from "@/hooks/usePath";
+import { usePathname } from "next/navigation";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import SearchProfileDialog from "@/components/modals/search/SearchProfileDialog";
 
@@ -31,7 +31,7 @@ const tabClass =
   "flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.625rem] font-medium text-text-muted transition-colors focus-visible:outline-2 focus-visible:outline-primary";
 
 export default function MobileBottomNav() {
-  const pathname = useCurrentPath();
+  const pathname = usePathname();
   const hideNavigation =
     pathname.startsWith("/@") ||
     pathname.startsWith("/messages/") ||

@@ -2,7 +2,7 @@ import { useId } from "react";
 import { CameraIcon } from "lucide-react";
 import { FaMicrophone } from "react-icons/fa6";
 import { Button } from "@repo/ui/button";
-import type { useMessageRecording } from "./useMessageRecording";
+import type { useMessageRecording } from "@/hooks/social/messages/useMessageRecording";
 
 export default function MessageRecordButton({
   disabled,
