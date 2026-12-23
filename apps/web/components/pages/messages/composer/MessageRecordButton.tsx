@@ -28,26 +28,31 @@ export default function MessageRecordButton({
         disabled={disabled}
         aria-label={voice ? "Record voice note" : "Record video"}
         aria-describedby={hintId}
-        title={voice
-          ? "Hold to record. Tap for camera."
-          : "Hold to record. Tap for microphone."
+        title={
+          voice
+            ? "Hold to record. Tap for camera."
+            : "Hold to record. Tap for microphone."
         }
         className="shrink-0 rounded-full touch-none select-none hover:text-text active:bg-secondary [-webkit-touch-callout:none] [-webkit-user-select:none]"
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={(event) => {
           if (
-            event.isPrimary && event.button === 0 &&
+            event.isPrimary &&
+            event.button === 0 &&
             recording.begin(event.pointerId)
           ) {
             event.currentTarget.setPointerCapture(event.pointerId);
           }
         }}
         onPointerUp={(event) => {
-          const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+          const { left, right, top, bottom } =
+            event.currentTarget.getBoundingClientRect();
           recording.release(
             event.pointerId,
-            event.clientX >= left && event.clientX <= right &&
-            event.clientY >= top && event.clientY <= bottom,
+            event.clientX >= left &&
+              event.clientX <= right &&
+              event.clientY >= top &&
+              event.clientY <= bottom,
           );
         }}
         onPointerCancel={(event) => recording.cancelPress(event.pointerId)}
@@ -70,7 +75,11 @@ export default function MessageRecordButton({
           if (event.detail === 0) recording.switchMode();
         }}
       >
-        {voice ? <FaMicrophone aria-hidden="true" /> : <CameraIcon aria-hidden="true" />}
+        {voice ? (
+          <FaMicrophone aria-hidden="true" />
+        ) : (
+          <CameraIcon aria-hidden="true" />
+        )}
       </Button>
 
       <span id={hintId} className="sr-only">

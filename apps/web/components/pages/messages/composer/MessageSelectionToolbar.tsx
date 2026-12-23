@@ -1,4 +1,9 @@
-import { CornerUpLeftIcon, CopyIcon, ForwardIcon, Trash2Icon } from "lucide-react";
+import {
+  CornerUpLeftIcon,
+  CopyIcon,
+  ForwardIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { Button } from "@repo/ui/button";
 import type { Message } from "@/types/messages";
 

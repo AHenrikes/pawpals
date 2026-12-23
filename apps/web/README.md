@@ -5,14 +5,14 @@ Profiles, search, settings and messaging are available to signed-in members.
 
 ## Source layout
 
-| Path | Contents |
-| --- | --- |
-| `app/` | Next.js pages, layouts, and API routes |
-| `components/pages/` | Feature UI for messaging, profiles, settings, and auth |
-| `components/ui/` | App-wide compositions built from primitives in `packages/ui` |
-| `hooks/` | Shared React hooks and feature hooks, including `hooks/social/messages/` |
-| `lib/` | API clients, configuration, and logic independent of React |
-| `types/` | Data shapes shared by multiple modules |
+| Path                | Contents                                                                 |
+| ------------------- | ------------------------------------------------------------------------ |
+| `app/`              | Next.js pages, layouts, and API routes                                   |
+| `components/pages/` | Feature UI for messaging, profiles, settings, and auth                   |
+| `components/ui/`    | App-wide compositions built from primitives in `packages/ui`             |
+| `hooks/`            | Shared React hooks and feature hooks, including `hooks/social/messages/` |
+| `lib/`              | API clients, configuration, and logic independent of React               |
+| `types/`            | Data shapes shared by multiple modules                                   |
 
 Within messaging, `components/pages/messages/composer/` owns drafting and its
 controls, and `components/pages/messages/conversation-info/` owns the details

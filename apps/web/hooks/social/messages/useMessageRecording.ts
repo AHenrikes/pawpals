@@ -83,7 +83,10 @@ export function useMessageRecording(
       setState({ message: "Open Pawpals over HTTPS to record." });
       return;
     }
-    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    if (
+      typeof MediaRecorder === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
       setState({ message: "Recording is unavailable in this browser." });
       return;
     }
@@ -95,9 +98,14 @@ export function useMessageRecording(
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
-        video: mode === "video"
-          ? { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
-          : false,
+        video:
+          mode === "video"
+            ? {
+                facingMode: "user",
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+              }
+            : false,
       });
       if (capture.current !== active) {
         // The user can release the button before answering the permission prompt.
@@ -106,7 +114,9 @@ export function useMessageRecording(
       }
       active.stream = stream;
       const formats: readonly string[] = messageRecordingTypes[mode];
-      const mimeType = formats.find((type) => MediaRecorder.isTypeSupported?.(type));
+      const mimeType = formats.find((type) =>
+        MediaRecorder.isTypeSupported?.(type),
+      );
       const recorder = new MediaRecorder(stream, {
         mimeType,
         audioBitsPerSecond: 64_000,
@@ -133,21 +143,35 @@ export function useMessageRecording(
         if (capture.current !== active) return;
         capture.current = undefined;
         const type = (chunks[0]?.type || recorder.mimeType || mimeType || "")
-          .split(";")[0]!.trim().toLowerCase();
+          .split(";")[0]!
+          .trim()
+          .toLowerCase();
         if (tooLarge) {
-          setState({ message: "The recording exceeded 4 MB. Try a shorter recording." });
+          setState({
+            message: "The recording exceeded 4 MB. Try a shorter recording.",
+          });
         } else if (!chunks.length) {
-          setState({ message: "Nothing was recorded. Hold the button a little longer." });
+          setState({
+            message: "Nothing was recorded. Hold the button a little longer.",
+          });
         } else if (!formats.includes(type)) {
-          setState({ message: "This browser recorded in an unsupported format." });
+          setState({
+            message: "This browser recorded in an unsupported format.",
+          });
         } else {
           const filename = mode === "voice" ? "voice-note" : "video";
-          select(new File(chunks, `${filename}.${type.split("/")[1]}`, { type }), mode);
+          select(
+            new File(chunks, `${filename}.${type.split("/")[1]}`, { type }),
+            mode,
+          );
           setState({ message: "" });
         }
       };
       recorder.start(1000);
-      active.timeout = window.setTimeout(() => stopCapture(active), maximumDuration[mode]);
+      active.timeout = window.setTimeout(
+        () => stopCapture(active),
+        maximumDuration[mode],
+      );
       setState({
         busy: true,
         message: "Recording… Release to preview.",

@@ -13,10 +13,13 @@ import {
   TypographySmall,
   TypographyXSmall,
 } from "@repo/ui/typography";
-import type { Conversation, GroupInvitation, InboxView } from "@/types/messages";
+import type {
+  Conversation,
+  GroupInvitation,
+  InboxView,
+} from "@/types/messages";
 import FursonaAvatar from "@/components/avatar-icons/FursonaAvatar";
 import GroupInvitationList from "./GroupInvitationList";
-
 
 type ConversationInboxProps = {
   standalone: boolean;

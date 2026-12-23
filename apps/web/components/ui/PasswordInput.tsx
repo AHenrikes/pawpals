@@ -9,7 +9,10 @@ import {
   InputGroupInput,
 } from "@repo/ui/input-group";
 
-type PasswordInputProps = Omit<ComponentProps<typeof InputGroupInput>, "type"> & {
+type PasswordInputProps = Omit<
+  ComponentProps<typeof InputGroupInput>,
+  "type"
+> & {
   visible: boolean;
   onToggleVisibility: () => void;
   visiblePlaceholder?: string;
@@ -31,7 +34,9 @@ export default function PasswordInput({
         {...props}
         disabled={disabled}
         type={visible ? "text" : "password"}
-        placeholder={visible ? (visiblePlaceholder ?? placeholder) : placeholder}
+        placeholder={
+          visible ? (visiblePlaceholder ?? placeholder) : placeholder
+        }
       />
       <InputGroupAddon align="inline-end" className="p-0">
         <InputGroupButton

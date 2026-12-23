@@ -145,15 +145,15 @@ export const POST = withUser(
       (kind === "voice" && Object.hasOwn(audioFormats, file.type)) ||
       (kind === "video" && Object.hasOwn(videoFormats, file.type))
     ) {
-      format = kind === "voice"
-        ? audioFormats[file.type as keyof typeof audioFormats]
-        : videoFormats[file.type as keyof typeof videoFormats];
-      const signature =
-        format.endsWith("webm")
-          ? bytes.subarray(0, 4).toString("hex") === "1a45dfa3"
-          : format.endsWith("mp4")
-            ? bytes.toString("ascii", 4, 8) === "ftyp"
-            : bytes.toString("ascii", 0, 4) === "OggS";
+      format =
+        kind === "voice"
+          ? audioFormats[file.type as keyof typeof audioFormats]
+          : videoFormats[file.type as keyof typeof videoFormats];
+      const signature = format.endsWith("webm")
+        ? bytes.subarray(0, 4).toString("hex") === "1a45dfa3"
+        : format.endsWith("mp4")
+          ? bytes.toString("ascii", 4, 8) === "ftyp"
+          : bytes.toString("ascii", 0, 4) === "OggS";
       if (!signature) return badRequest("The recording could not be read.");
     } else
       return badRequest(

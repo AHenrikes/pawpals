@@ -142,8 +142,13 @@ export default function MessageComposer({
     ? new Date(editMessage.created_at).getTime() + 60_000
     : null;
   const editExpired = editDeadline !== null && now >= editDeadline;
-  const canSubmit = online && !sending && !recording.state.busy &&
-    (editMessage ? Boolean(editText.trim()) && !editBusy && !editExpired : showSend);
+  const canSubmit =
+    online &&
+    !sending &&
+    !recording.state.busy &&
+    (editMessage
+      ? Boolean(editText.trim()) && !editBusy && !editExpired
+      : showSend);
 
   useEffect(() => {
     if (replyTo || editMessage) draftRef.current?.focus();
@@ -264,14 +269,19 @@ export default function MessageComposer({
               <>
                 <p
                   role="status"
-                  className={attachmentError || recording.state.message ? "text-sm" : "sr-only"}
+                  className={
+                    attachmentError || recording.state.message
+                      ? "text-sm"
+                      : "sr-only"
+                  }
                 >
                   {attachmentError || recording.state.message}
                 </p>
                 {recording.state.camera && (
                   <video
                     ref={(element) => {
-                      if (element) element.srcObject = recording.state.camera ?? null;
+                      if (element)
+                        element.srcObject = recording.state.camera ?? null;
                     }}
                     autoPlay
                     muted
@@ -287,17 +297,34 @@ export default function MessageComposer({
                   <div className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary px-2 py-1">
                     {preview && attachment.kind === "image" && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={preview} alt="Attachment preview" className="size-12 rounded object-contain" />
+                      <img
+                        src={preview}
+                        alt="Attachment preview"
+                        className="size-12 rounded object-contain"
+                      />
                     )}
 
                     {preview && attachment.kind === "voice" && (
-                      <audio src={preview} controls preload="metadata" aria-label="Preview voice note" className="w-48 max-w-full">
+                      <audio
+                        src={preview}
+                        controls
+                        preload="metadata"
+                        aria-label="Preview voice note"
+                        className="w-48 max-w-full"
+                      >
                         <track kind="captions" />
                       </audio>
                     )}
 
                     {preview && attachment.kind === "video" && (
-                      <video src={preview} controls playsInline preload="metadata" aria-label="Preview video" className="max-h-32 max-w-full rounded-lg bg-black">
+                      <video
+                        src={preview}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        aria-label="Preview video"
+                        className="max-h-32 max-w-full rounded-lg bg-black"
+                      >
                         <track kind="captions" />
                       </video>
                     )}
@@ -335,12 +362,14 @@ export default function MessageComposer({
               if (open && dockedPicker) draftRef.current?.blur();
               setPickerOpen(open);
             }}
-            onShowKeyboard={() => draftRef.current?.focus({ preventScroll: true })}
+            onShowKeyboard={() =>
+              draftRef.current?.focus({ preventScroll: true })
+            }
             onSelect={(selection) => {
               if (selection.kind === "emoji") {
-                const name = emojiShortcodes.find(
-                  (item) => item.emoji === selection.value,
-                )?.name ?? "";
+                const name =
+                  emojiShortcodes.find((item) => item.emoji === selection.value)
+                    ?.name ?? "";
                 selectEmoji(selection.value, name, dockedPicker);
                 return;
               }
@@ -387,9 +416,14 @@ export default function MessageComposer({
                     onKeyDown={(event) => {
                       const isImeComposing =
                         event.nativeEvent.isComposing ||
-                        Reflect.get(event.nativeEvent, ["key", "Code"].join("")) ===
-                          229;
-                      if (event.key === "Escape" && (shortcode || stickerSearch)) {
+                        Reflect.get(
+                          event.nativeEvent,
+                          ["key", "Code"].join(""),
+                        ) === 229;
+                      if (
+                        event.key === "Escape" &&
+                        (shortcode || stickerSearch)
+                      ) {
                         setShortcode(null);
                         setStickerSuggestion(null);
                       } else if (
@@ -439,10 +473,17 @@ export default function MessageComposer({
                           }
                           className="shrink-0 rounded-full"
                         >
-                          {editMessage ? <CheckIcon aria-hidden="true" /> : <RiSendPlaneFill aria-hidden="true" />}
+                          {editMessage ? (
+                            <CheckIcon aria-hidden="true" />
+                          ) : (
+                            <RiSendPlaneFill aria-hidden="true" />
+                          )}
                         </Button>
                       ) : (
-                        <MessageRecordButton disabled={sending || !online} recording={recording} />
+                        <MessageRecordButton
+                          disabled={sending || !online}
+                          recording={recording}
+                        />
                       )}
                     </InputGroupAddon>
                   </div>
@@ -528,9 +569,7 @@ export default function MessageComposer({
                 onSelect={(selection) => {
                   setStickerSuggestion(null);
                   setDraft((current) =>
-                    current.trim() === stickerSuggestion?.emoji
-                      ? ""
-                      : current,
+                    current.trim() === stickerSuggestion?.emoji ? "" : current,
                   );
                   void sendMedia(selection.value);
                 }}

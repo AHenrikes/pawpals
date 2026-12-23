@@ -36,27 +36,26 @@ export default function GroupInvitationList({
             className="flex justify-between items-center p-2 gap-4 rounded-lg bg-surface"
           >
             <div className="flex items-center gap-2">
-              <Avatar
-                className="h-16 w-16 border-4 border-background shadow-lg sm:h-32 sm:w-32"
-              >
+              <Avatar className="h-16 w-16 border-4 border-background shadow-lg sm:h-32 sm:w-32">
                 <AvatarImage
                   // src={avatarImageSrc(invite.avatar_url, 420)}
                   alt={invite.name}
                 />
-                <AvatarFallback className="text-xl" >
+                <AvatarFallback className="text-xl">
                   {getInitials(invite.name)}
                 </AvatarFallback>
               </Avatar>
 
               <div>
-                <p className="font-medium wrap-anywhere leading-2">{invite.name}</p>
+                <p className="font-medium wrap-anywhere leading-2">
+                  {invite.name}
+                </p>
 
                 <TypographyXSmall className="text-text-muted wrap-anywhere">
                   Invited by {invite.inviter_name}
                 </TypographyXSmall>
               </div>
             </div>
-
 
             <div className="flex gap-2">
               {[true, false].map((accept) => (

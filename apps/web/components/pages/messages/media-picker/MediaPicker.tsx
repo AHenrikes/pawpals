@@ -65,14 +65,20 @@ export default function MediaPicker({
       disabled={disabled}
       className="shrink-0 hover:text-text"
       onMouseDown={docked ? (event) => event.preventDefault() : undefined}
-      onClick={docked ? () => {
-        onOpenChange(!open);
-        if (open) onShowKeyboard();
-      } : undefined}
+      onClick={
+        docked
+          ? () => {
+              onOpenChange(!open);
+              if (open) onShowKeyboard();
+            }
+          : undefined
+      }
     >
-      {docked && open
-        ? <Keyboard aria-hidden="true" />
-        : <PiSmileyStickerFill aria-hidden="true" />}
+      {docked && open ? (
+        <Keyboard aria-hidden="true" />
+      ) : (
+        <PiSmileyStickerFill aria-hidden="true" />
+      )}
     </Button>
   );
 
@@ -123,7 +129,12 @@ export default function MediaPicker({
         />
       </label>
 
-      <div className={cn("min-w-0 flex-1 overflow-hidden", docked ? "min-h-16" : "min-h-0")}>
+      <div
+        className={cn(
+          "min-w-0 flex-1 overflow-hidden",
+          docked ? "min-h-16" : "min-h-0",
+        )}
+      >
         {activeTab === "emoji" ? (
           <EmojiProvider search={activeSearch} onSelect={selectMedia} />
         ) : (
@@ -140,23 +151,30 @@ export default function MediaPicker({
 
   return (
     <Popover open={!docked && open} onOpenChange={onOpenChange}>
-      {children(docked ? trigger : <PopoverTrigger asChild>{trigger}</PopoverTrigger>)}
-      {docked ? open && (
-        <section
-          id={panelId}
-          aria-label={emojiOnly ? "Emoji picker" : "Emoji, sticker, and GIF picker"}
-          ref={focusPanel}
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-            event.stopPropagation();
-            onOpenChange(false);
-            triggerRef.current?.focus({ preventScroll: true });
-          }}
-          className="mx-auto mt-2 flex h-[min(19rem,50dvh)] max-h-[max(6rem,calc(var(--message-viewport-height,100dvh)-9rem))] w-full max-w-3xl flex-col gap-2 overflow-y-auto overscroll-contain border-t border-border bg-background px-2 pt-2 pb-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-        >
-          {contents}
-        </section>
+      {children(
+        docked ? trigger : <PopoverTrigger asChild>{trigger}</PopoverTrigger>,
+      )}
+      {docked ? (
+        open && (
+          <section
+            id={panelId}
+            aria-label={
+              emojiOnly ? "Emoji picker" : "Emoji, sticker, and GIF picker"
+            }
+            ref={focusPanel}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || event.nativeEvent.isComposing)
+                return;
+              event.stopPropagation();
+              onOpenChange(false);
+              triggerRef.current?.focus({ preventScroll: true });
+            }}
+            className="mx-auto mt-2 flex h-[min(19rem,50dvh)] max-h-[max(6rem,calc(var(--message-viewport-height,100dvh)-9rem))] w-full max-w-3xl flex-col gap-2 overflow-y-auto overscroll-contain border-t border-border bg-background px-2 pt-2 pb-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          >
+            {contents}
+          </section>
+        )
       ) : (
         <PopoverContent
           side="top"

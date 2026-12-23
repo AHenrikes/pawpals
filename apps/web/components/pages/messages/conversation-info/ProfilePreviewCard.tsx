@@ -107,7 +107,10 @@ function DirectProfilePreview({
         aria-hidden={loading || undefined}
         inert={loading}
       >
-        <CardHeader data-skeleton="block" className="relative h-52 bg-primary/15">
+        <CardHeader
+          data-skeleton="block"
+          className="relative h-52 bg-primary/15"
+        >
           {!loading && viewedProfile.banner_url ? (
             <Image
               src={viewedProfile.banner_url}

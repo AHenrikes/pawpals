@@ -106,11 +106,7 @@ export default function GroupMemberControls({
         )}
       </div>
 
-      {status && (
-        <output className="text-sm">
-          {status}
-        </output>
-      )}
+      {status && <output className="text-sm">{status}</output>}
 
       {error && (
         <p role="alert" className="text-sm">
@@ -129,11 +125,7 @@ export default function GroupMemberControls({
             className="h-9"
           />
 
-          {search.loading && (
-            <output className="text-sm">
-              Searching…
-            </output>
-          )}
+          {search.loading && <output className="text-sm">Searching…</output>}
 
           {search.error && (
             <p role="alert" className="text-sm">
@@ -148,8 +140,7 @@ export default function GroupMemberControls({
               <p className="text-sm">
                 No matching fursonas available to invite.
               </p>
-            )
-          }
+            )}
 
           <ul className="space-y-1">
             {candidates.map((profile) => (

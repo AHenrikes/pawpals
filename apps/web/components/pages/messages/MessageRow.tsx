@@ -337,7 +337,12 @@ export default function MessageRow({
               )}
 
               {(message.pinned || message.edited_at) && (
-                <div className={cn("flex items-center gap-1 px-1.5 text-xs text-text-muted", mine && "self-end")}>
+                <div
+                  className={cn(
+                    "flex items-center gap-1 px-1.5 text-xs text-text-muted",
+                    mine && "self-end",
+                  )}
+                >
                   {message.pinned && (
                     <span className="inline-flex items-center gap-1">
                       <Pin aria-hidden="true" className="size-3" /> Pinned
@@ -460,7 +465,10 @@ export default function MessageRow({
             <Trash2 className="size-4.5" /> Delete for me
           </ContextMenuItem>
 
-          <div id={sentTimeId} className="border-t border-border px-2 py-2 text-xs text-text-muted">
+          <div
+            id={sentTimeId}
+            className="border-t border-border px-2 py-2 text-xs text-text-muted"
+          >
             Sent at <time dateTime={message.created_at}>{timestamp}</time>
           </div>
         </ContextMenuContent>

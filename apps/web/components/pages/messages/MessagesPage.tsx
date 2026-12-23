@@ -73,7 +73,10 @@ function MessagesWorkspace({
     const updateHeight = () => {
       // Pinch zoom should leave the page layout intact.
       if (viewport.scale === 1) {
-        main.style.setProperty("--message-viewport-height", `${viewport.height}px`);
+        main.style.setProperty(
+          "--message-viewport-height",
+          `${viewport.height}px`,
+        );
       } else {
         main.style.removeProperty("--message-viewport-height");
       }

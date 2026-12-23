@@ -27,7 +27,9 @@ export const GET = withUser(
       !isUuid(actor) ||
       !chat ||
       !mode ||
-      !["pins", "search", "image", "voice", "video", "context"].includes(mode) ||
+      !["pins", "search", "image", "voice", "video", "context"].includes(
+        mode,
+      ) ||
       !cursor ||
       (mode === "search" &&
         (!query || query.length < 2 || query.length > 100)) ||

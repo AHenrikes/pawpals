@@ -83,7 +83,8 @@ export default function ConversationLibrary({
         className="sm:max-w-lg"
         onEscapeKeyDown={(event) => {
           if (!(event.target instanceof Element)) return;
-          const photoViewer = event.target.closest<HTMLDialogElement>("dialog[open]");
+          const photoViewer =
+            event.target.closest<HTMLDialogElement>("dialog[open]");
           if (!photoViewer) return;
           // Radix handles Escape before the browser can dismiss the nested photo viewer.
           event.preventDefault();

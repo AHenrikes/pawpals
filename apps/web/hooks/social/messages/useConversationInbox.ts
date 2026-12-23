@@ -3,7 +3,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
 import { api } from "@/lib/api/api-client";
 import { useMessageRealtime } from "@/providers/MessageRealtimeProvider";
-import type { Conversation, GroupInvitation, InboxView } from "@/types/messages";
+import type {
+  Conversation,
+  GroupInvitation,
+  InboxView,
+} from "@/types/messages";
 
 type InboxPage = {
   conversations: Conversation[];

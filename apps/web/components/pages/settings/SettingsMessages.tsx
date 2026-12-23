@@ -55,9 +55,7 @@ function PersonalMessageSettings({ actor }: Readonly<{ actor: string }>) {
   const data = preferences.data;
   return (
     <>
-      {preferences.isLoading && (
-        <output>Loading message preferences…</output>
-      )}
+      {preferences.isLoading && <output>Loading message preferences…</output>}
       {preferences.isError && (
         <Button variant="outline" onClick={() => void preferences.refetch()}>
           Could not load preferences. Retry

@@ -19,7 +19,6 @@ import GroupMemberControls, { type GroupMember } from "./GroupMemberControls";
 
 const groupInfoTabs = ["Members", "Links", "GIFs"] as const;
 
-
 type GroupInfo = {
   name: string;
   muted: boolean;

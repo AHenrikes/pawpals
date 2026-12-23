@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { ArrowDown, MessageCircle } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type UIEvent,
+} from "react";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
@@ -222,7 +229,10 @@ function ConversationView({
     if (!element || !pane) return;
 
     const reserveHeaderSpace = () => {
-      pane.style.setProperty("--message-header-height", `${element.offsetHeight}px`);
+      pane.style.setProperty(
+        "--message-header-height",
+        `${element.offsetHeight}px`,
+      );
     };
     reserveHeaderSpace();
     if (typeof ResizeObserver === "undefined") return;
@@ -231,17 +241,18 @@ function ConversationView({
     return () => observer.disconnect();
   }, []);
 
-
   useLayoutEffect(() => {
     const scroller = history.current;
-    if (!atBottom || contextMessages || !scroller || !window.ResizeObserver) return;
+    if (!atBottom || contextMessages || !scroller || !window.ResizeObserver)
+      return;
 
     let previousHeight = scroller.clientHeight;
     let previousContentHeight = scroller.scrollHeight;
     const observer = new ResizeObserver(() => {
       const height = scroller.clientHeight;
       const contentHeight = scroller.scrollHeight;
-      if (height === previousHeight && contentHeight === previousContentHeight) return;
+      if (height === previousHeight && contentHeight === previousContentHeight)
+        return;
       previousHeight = height;
       previousContentHeight = contentHeight;
       scroller.scrollTop = contentHeight;
