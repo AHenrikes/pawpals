@@ -1,14 +1,13 @@
 "use client";
 
 import { useSupabaseClient } from "@/hooks/useSupabaseClient";
-import { FormError } from "@/components/ui/form-error";
 import { useAuthForm } from "@/hooks/useAuthForm";
 import { AUTH_ROUTES } from "@/lib/constants/auth";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 import { Circle, EyeIcon, EyeOffIcon, MessagesSquare } from "lucide-react";
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@repo/ui/field";
 import { validateSignIn } from "@/lib/auth/auth-validation";
 import Link from "next/link";
 import AuthCardHeader from "@/components/pages/(sign-in-up)/AuthCardHeader";
@@ -115,7 +114,7 @@ export default function SignIn() {
             </InputGroup>
           </Field>
 
-          <FormError message={error} className="pb-4" />
+          <FieldError className="pb-4">{error}</FieldError>
 
           <Button
             size={"lg"}

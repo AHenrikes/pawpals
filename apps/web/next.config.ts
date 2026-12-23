@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
     mcpServer: false,
   },
 
+  rewrites() {
+    return [
+      {
+        source: "/@:username/:path*",
+        destination: "/profile/:username/:path*",
+      },
+    ];
+  },
+
   headers() {
     return [
       {

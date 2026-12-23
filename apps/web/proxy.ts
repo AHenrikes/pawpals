@@ -4,26 +4,16 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const sessionResponse = await updateSession(request);
-  if (sessionResponse.status >= 300 && sessionResponse.status < 400) {
+  if (
+    (sessionResponse.status >= 300 && sessionResponse.status < 400) ||
+    !pathname.startsWith("/profile/")
+  ) {
     return sessionResponse;
   }
 
-  let aliasResponse: NextResponse | null = null;
-  if (pathname.startsWith("/profile/")) {
-    const username = pathname.replace("/profile/", "");
-    const destination = request.nextUrl.clone();
-    destination.pathname = `/@${username}`;
-    aliasResponse = NextResponse.redirect(destination);
-  }
-
-  if (pathname.startsWith("/@")) {
-    const username = pathname.slice(2);
-    const destination = request.nextUrl.clone();
-    destination.pathname = `/profile/${username}`;
-    aliasResponse = NextResponse.rewrite(destination, { request });
-  }
-
-  if (!aliasResponse) return sessionResponse;
+  const destination = request.nextUrl.clone();
+  destination.pathname = `/@${pathname.slice("/profile/".length)}`;
+  const aliasResponse = NextResponse.redirect(destination);
   for (const cookie of sessionResponse.cookies.getAll()) {
     aliasResponse.cookies.set(cookie);
   }

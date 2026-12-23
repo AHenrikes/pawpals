@@ -13,7 +13,7 @@ import {
 } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
-import { FormError } from "@/components/ui/form-error";
+import { FieldError } from "@repo/ui/field";
 import { usePageTransition } from "@/components/transitions/PageTransitionProvider";
 
 export default function UpdatePassword() {
@@ -59,7 +59,7 @@ export default function UpdatePassword() {
                 />
               </div>
 
-              <FormError message={error} />
+              <FieldError>{error}</FieldError>
 
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Saving..." : "Save new password"}

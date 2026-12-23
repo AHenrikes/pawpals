@@ -1,7 +1,6 @@
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@repo/ui/field";
 import { Input } from "@repo/ui/input";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { FormError } from "../../ui/form-error";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import {
@@ -233,7 +232,7 @@ export default function SignUpForm({
         </AnimatePresence>
       </motion.div>
 
-      <FormError message={error} className="pb-4" />
+      <FieldError className="pb-4">{error}</FieldError>
 
       <AuthCardFooter
         values={values}
